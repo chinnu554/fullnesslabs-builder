@@ -164,6 +164,10 @@ export async function getPublicPortfolioPayload(portfolio) {
     seo: portfolio.seo || {},
     education: portfolio.education || [],
     experience: portfolio.experience || [],
+    blocks: portfolio.blocks || [],
+    layoutMode: portfolio.layoutMode || 'canvas',
+    canvasHeight: portfolio.canvasHeight || 1200,
+    canvasBackgroundColor: portfolio.canvasBackgroundColor || '',
     projects,
     publishedAt: portfolio.publishedAt,
   };

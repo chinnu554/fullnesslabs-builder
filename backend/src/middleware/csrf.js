@@ -5,16 +5,33 @@ import AppError from '../utils/AppError.js';
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const LOCAL_DEV_ORIGIN_REGEX = /^http:\/\/(?:[a-z0-9-]+\.)?(?:localhost|127\.0\.0\.1)(?::\d+)?$/i;
 
+function normalizeOrigin(url) {
+  if (!url || typeof url !== 'string') return '';
+  return url.trim().replace(/\/+$/, '');
+}
+
 export function getAllowedOrigins() {
-  return [env.CLIENT_URL, env.DASHBOARD_URL, env.API_URL].filter(Boolean);
+  const mainDomain = env.MAIN_DOMAIN;
+  const platformOrigins = mainDomain
+    ? [`https://${mainDomain}`, `https://www.${mainDomain}`, `https://app.${mainDomain}`]
+    : [];
+
+  return Array.from(
+    new Set(
+      [env.CLIENT_URL, env.DASHBOARD_URL, env.API_URL, ...platformOrigins]
+        .map(normalizeOrigin)
+        .filter(Boolean)
+    )
+  );
 }
 
 export function isOriginAllowed(origin) {
   if (!origin) return false;
-  if (getAllowedOrigins().includes(origin)) {
+  const normalized = normalizeOrigin(origin);
+  if (getAllowedOrigins().includes(normalized)) {
     return true;
   }
-  if (env.isDevelopment && LOCAL_DEV_ORIGIN_REGEX.test(origin)) {
+  if (env.isDevelopment && LOCAL_DEV_ORIGIN_REGEX.test(normalized)) {
     return true;
   }
   return false;

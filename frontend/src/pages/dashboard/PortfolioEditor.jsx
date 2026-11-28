@@ -5,26 +5,41 @@ import {
   Check,
   Eye,
   FolderKanban,
+  LayoutGrid,
   Loader2,
+  Maximize2,
   Plus,
   Save,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import {
+  createBlock,
+  createStarterBlocks,
+  duplicateBlockGroup,
+  ensureBlockFrames,
+  removeBlockGroup,
+  ungroupSectionBlock,
+} from '../../constants/blocks';
 import { useDebounce } from '../../hooks/useDebounce';
 import { usePortfolio } from '../../hooks/usePortfolio';
 import { extractApiError } from '../../utils/formatters';
 import CreatePortfolioModal from '../../components/dashboard/CreatePortfolioModal';
+import BlockInspector from '../../components/forms/BlockInspector';
+import CanvasLayersList from '../../components/forms/CanvasLayersList';
 import EducationSection from '../../components/forms/EducationSection';
+import ElementPalette from '../../components/forms/ElementPalette';
 import ExperienceSection from '../../components/forms/ExperienceSection';
 import PersonalInfoSection from '../../components/forms/PersonalInfoSection';
 import SkillsSection from '../../components/forms/SkillsSection';
 import { SeoSection, SocialLinksSection } from '../../components/forms/SocialSeoSection';
+import FigmaCanvasStudio from '../../components/portfolio/FigmaCanvasStudio';
 import LivePreviewPane from '../../components/portfolio/LivePreviewPane';
 import Button from '../../components/ui/Button';
 import { Card, Skeleton } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/Modal';
 
 const SECTIONS = [
+  { id: 'builder', label: 'Visual Builder', icon: LayoutGrid },
   { id: 'personal', label: 'Personal Info' },
   { id: 'skills', label: 'Skills' },
   { id: 'experience', label: 'Experience' },
@@ -57,12 +72,18 @@ function buildEditableSnapshot(portfolio) {
     },
     education: portfolio?.education || [],
     experience: portfolio?.experience || [],
+    blocks: ensureBlockFrames(portfolio?.blocks || []),
+    layoutMode: 'canvas',
+    canvasHeight: portfolio?.canvasHeight || 1200,
+    canvasBackgroundColor: portfolio?.canvasBackgroundColor || '',
   };
 }
 
 export function PortfolioEditor() {
   const { portfolio, projects, isLoading, updatePortfolio } = usePortfolio();
-  const [activeSection, setActiveSection] = useState('personal');
+  const [activeSection, setActiveSection] = useState('builder');
+  const [selectedBlockId, setSelectedBlockId] = useState(null);
+  const [fullScreenOpen, setFullScreenOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState('editor');
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -149,6 +170,114 @@ export function PortfolioEditor() {
     });
   };
 
+  const blocks = draft.blocks || [];
+  const canvasHeight = draft.canvasHeight || 1200;
+  const canvasBackgroundColor = draft.canvasBackgroundColor || '';
+  const selectedBlock = blocks.find((b) => b.id === selectedBlockId) || null;
+
+  const setBlocks = (updater) => {
+    handleDraftChange((prev) => ({
+      ...prev,
+      layoutMode: 'canvas',
+      blocks: typeof updater === 'function' ? updater(prev.blocks || []) : updater,
+    }));
+  };
+
+  const handleCanvasHeightChange = (nextHeight) => {
+    handleDraftChange((prev) => ({
+      ...prev,
+      canvasHeight: nextHeight,
+    }));
+  };
+
+  const handleCanvasBackgroundColorChange = (nextColor) => {
+    handleDraftChange((prev) => ({
+      ...prev,
+      canvasBackgroundColor: nextColor,
+    }));
+  };
+
+  const handleAddBlock = (type) => {
+    const maxZ = blocks.reduce((m, b) => Math.max(m, b.frame?.z || 1), 0);
+    const newBlock = createBlock(type);
+    const placed = {
+      ...newBlock,
+      frame: {
+        ...newBlock.frame,
+        y: Math.min(canvasHeight - (newBlock.frame?.h || 160), 32 + blocks.length * 36),
+        z: maxZ + 1,
+      },
+    };
+    setBlocks((prev) => [...prev, placed]);
+    setSelectedBlockId(placed.id);
+  };
+
+  const handleLoadStarter = () => {
+    const starter = createStarterBlocks();
+    setBlocks(starter);
+    setSelectedBlockId(starter[0]?.id || null);
+  };
+
+  const handleClearLayout = () => {
+    setBlocks([]);
+    setSelectedBlockId(null);
+  };
+
+  const handleBringFront = (blockId) => {
+    const maxZ = blocks.reduce((m, b) => Math.max(m, b.frame?.z || 1), 0);
+    setBlocks((prev) =>
+      prev.map((b) => (b.id === blockId ? { ...b, frame: { ...b.frame, z: maxZ + 1 } } : b))
+    );
+  };
+
+  const handleSendBack = (blockId) => {
+    const minZ = blocks.reduce((m, b) => Math.min(m, b.frame?.z ?? 1), 1);
+    setBlocks((prev) =>
+      prev.map((b) =>
+        b.id === blockId ? { ...b, frame: { ...b.frame, z: Math.max(0, minZ - 1) } } : b
+      )
+    );
+  };
+
+  const handleToggleLock = (blockId) => {
+    setBlocks((prev) =>
+      prev.map((b) =>
+        b.id === blockId ? { ...b, frame: { ...b.frame, locked: !b.frame?.locked } } : b
+      )
+    );
+  };
+
+  const handleToggleHidden = (blockId) => {
+    setBlocks((prev) =>
+      prev.map((b) => (b.id === blockId ? { ...b, hidden: !b.hidden } : b))
+    );
+  };
+
+  const handleDuplicateBlock = (blockId) => {
+    const { blocks: nextBlocks, duplicated } = duplicateBlockGroup(blocks, blockId);
+    if (!duplicated) return;
+    setBlocks(nextBlocks);
+    setSelectedBlockId(duplicated.id);
+  };
+
+  const handleRemoveBlock = (blockId) => {
+    setBlocks((prev) => removeBlockGroup(prev, blockId));
+    if (selectedBlockId === blockId) {
+      setSelectedBlockId(null);
+    }
+  };
+
+  const handleUngroupSection = (sectionId) => {
+    setBlocks((prev) => ungroupSectionBlock(prev, sectionId));
+    if (selectedBlockId === sectionId) {
+      setSelectedBlockId(null);
+    }
+  };
+
+  const handleUpdateSelectedBlock = (updatedBlock) => {
+    setBlocks((prev) => prev.map((b) => (b.id === updatedBlock.id ? updatedBlock : b)));
+  };
+
   const previewPortfolio = useMemo(
     () => ({
       ...(portfolio || {}),
@@ -215,6 +344,18 @@ export function PortfolioEditor() {
 
           <Button
             size="sm"
+            onClick={() => {
+              if (blocks.length === 0) {
+                handleLoadStarter();
+              }
+              setFullScreenOpen(true);
+            }}
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+            Figma Canvas Studio
+          </Button>
+          <Button
+            size="sm"
             variant="secondary"
             isLoading={saveState === 'saving'}
             onClick={async () => {
@@ -261,23 +402,133 @@ export function PortfolioEditor() {
         {/* Left Editor */}
         <div className={`space-y-4 lg:col-span-6 ${mobileTab === 'preview' ? 'hidden lg:block' : ''}`}>
           <div className="flex flex-wrap gap-1.5 rounded-xl border border-border-subtle bg-bg-secondary p-1.5">
-            {SECTIONS.map((sec) => (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => setActiveSection(sec.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  activeSection === sec.id
-                    ? 'bg-accent-primary text-white'
-                    : 'text-text-secondary hover:bg-bg-card hover:text-text-primary'
-                }`}
-              >
-                {sec.label}
-              </button>
-            ))}
+            {SECTIONS.map((sec) => {
+              const Icon = sec.icon;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setActiveSection(sec.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                    activeSection === sec.id
+                      ? 'bg-accent-primary text-white'
+                      : 'text-text-secondary hover:bg-bg-card hover:text-text-primary'
+                  }`}
+                >
+                  {Icon && <Icon className="h-3.5 w-3.5" />}
+                  {sec.label}
+                </button>
+              );
+            })}
           </div>
 
           <Card>
+            {activeSection === 'builder' && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-secondary/60 px-4 py-3">
+                  <div>
+                    <p className="text-sm font-medium text-text-primary">Page Background Color</p>
+                    <p className="text-xs text-text-secondary">
+                      Override the theme&apos;s page canvas color across desktop and mobile.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { label: 'Theme Default', value: '' },
+                      { label: 'Pure White', value: '#ffffff' },
+                      { label: 'Soft Slate', value: '#f8fafc' },
+                      { label: 'Warm Cream', value: '#fafaf9' },
+                      { label: 'Obsidian', value: '#09090b' },
+                      { label: 'Midnight', value: '#0f172a' },
+                      { label: 'Deep Indigo', value: '#1e1b4b' },
+                      { label: 'Forest Slate', value: '#042f2e' },
+                    ].map((swatch) => {
+                      const active = (canvasBackgroundColor || '') === swatch.value;
+                      return (
+                        <button
+                          key={swatch.label}
+                          type="button"
+                          title={swatch.label}
+                          onClick={() => handleCanvasBackgroundColorChange(swatch.value)}
+                          className={`h-6 w-6 rounded-full border transition-transform ${
+                            active
+                              ? 'scale-110 border-accent-violet ring-2 ring-accent-violet/40'
+                              : 'border-border-subtle hover:scale-105'
+                          }`}
+                          style={{
+                            background:
+                              swatch.value ||
+                              'linear-gradient(135deg, #27272a 50%, #f4f4f5 50%)',
+                          }}
+                        />
+                      );
+                    })}
+                    <input
+                      type="color"
+                      aria-label="Custom page background color"
+                      value={canvasBackgroundColor || '#09090b'}
+                      onChange={(e) => handleCanvasBackgroundColorChange(e.target.value)}
+                      className="h-7 w-9 cursor-pointer rounded border border-border-subtle bg-transparent p-0.5"
+                    />
+                    {canvasBackgroundColor && (
+                      <button
+                        type="button"
+                        onClick={() => handleCanvasBackgroundColorChange('')}
+                        className="rounded-lg border border-border-subtle px-2.5 py-1 text-xs text-text-secondary hover:text-text-primary"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <ElementPalette
+                  onAddBlock={handleAddBlock}
+                  onLoadStarter={handleLoadStarter}
+                  onClearLayout={handleClearLayout}
+                  hasBlocks={blocks.length > 0}
+                />
+
+                <div className="border-t border-border-subtle pt-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+                      Canvas Layers ({blocks.length})
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (blocks.length === 0) handleLoadStarter();
+                        setFullScreenOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-accent-primary hover:underline"
+                    >
+                      <Maximize2 className="h-3 w-3" />
+                      Open Full-Screen XY Canvas
+                    </button>
+                  </div>
+                  <CanvasLayersList
+                    blocks={blocks}
+                    selectedId={selectedBlockId}
+                    onSelect={setSelectedBlockId}
+                    onBringFront={handleBringFront}
+                    onSendBack={handleSendBack}
+                    onToggleLock={handleToggleLock}
+                    onToggleHidden={handleToggleHidden}
+                    onDuplicate={handleDuplicateBlock}
+                    onUngroup={handleUngroupSection}
+                    onRemove={handleRemoveBlock}
+                  />
+                </div>
+
+                <BlockInspector
+                  block={selectedBlock}
+                  onChange={handleUpdateSelectedBlock}
+                  allBlocks={blocks}
+                  onChangeAllBlocks={setBlocks}
+                  onSelectBlock={setSelectedBlockId}
+                />
+              </div>
+            )}
             {activeSection === 'personal' && (
               <PersonalInfoSection
                 personalInfo={draft.personalInfo}
@@ -329,6 +580,27 @@ export function PortfolioEditor() {
           </div>
         </div>
       </div>
+
+      <FigmaCanvasStudio
+        isOpen={fullScreenOpen}
+        onClose={() => setFullScreenOpen(false)}
+        portfolio={previewPortfolio}
+        blocks={blocks}
+        canvasHeight={canvasHeight}
+        canvasBackgroundColor={canvasBackgroundColor}
+        selectedBlockId={selectedBlockId}
+        onSelectBlock={setSelectedBlockId}
+        onChangeBlocks={setBlocks}
+        onChangeCanvasHeight={handleCanvasHeightChange}
+        onChangeCanvasBackgroundColor={handleCanvasBackgroundColorChange}
+        onLoadStarter={handleLoadStarter}
+        saveState={saveState}
+        isDirty={isDirty}
+        onSaveNow={async () => {
+          await persistChanges(draft, serializedDraft);
+          if (saveState !== 'error') toast.success('Portfolio saved');
+        }}
+      />
     </div>
   );
 }

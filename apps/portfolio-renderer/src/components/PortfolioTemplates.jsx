@@ -1,3 +1,4 @@
+import BentoBlocksRenderer from './BentoBlocksRenderer';
 import {
   Briefcase,
   ExternalLink,
@@ -611,6 +612,10 @@ export function DeveloperProTemplate({ portfolio }) {
 
 export function PortfolioTemplateSwitch({ portfolio }) {
   const slug = portfolio?.template?.slug || 'modern-dark';
+
+  if (Array.isArray(portfolio?.blocks) && portfolio.blocks.length > 0) {
+    return <BentoBlocksRenderer portfolio={portfolio} templateSlug={slug} />;
+  }
 
   switch (slug) {
     case 'minimal-light':

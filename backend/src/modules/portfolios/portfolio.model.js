@@ -47,6 +47,76 @@ const experienceSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const blockSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, trim: true, maxlength: 80 },
+    type: {
+      type: String,
+      required: true,
+      enum: [
+        'section',
+        'hero',
+        'navbar',
+        'heading',
+        'text',
+        'image',
+        'carousel',
+        'button',
+        'links',
+        'stats',
+        'projects',
+        'skills',
+        'experience',
+        'education',
+        'socials',
+        'footer',
+        'divider',
+      ],
+    },
+    colSpan: { type: Number, enum: [1, 2], default: 2 },
+    hidden: { type: Boolean, default: false },
+    parentId: { type: String, trim: true, default: null, maxlength: 80 },
+    frame: {
+      x: { type: Number, default: 0, min: 0, max: 2000 },
+      y: { type: Number, default: 0, min: 0, max: 10000 },
+      w: { type: Number, default: 480, min: 40, max: 1000 },
+      h: { type: Number, default: 180, min: 24, max: 3000 },
+      z: { type: Number, default: 1, min: 0, max: 1000 },
+      locked: { type: Boolean, default: false },
+    },
+    props: { type: mongoose.Schema.Types.Mixed, default: {} },
+    style: {
+      align: { type: String, enum: ['left', 'center', 'right'], default: 'left' },
+      padding: { type: String, enum: ['sm', 'md', 'lg'], default: 'md' },
+      paddingX: { type: Number, min: 0, max: 120, default: null },
+      paddingY: { type: Number, min: 0, max: 120, default: null },
+      variant: {
+        type: String,
+        enum: ['default', 'card', 'accent', 'minimal'],
+        default: 'card',
+      },
+      radius: { type: String, enum: ['none', 'md', 'xl', '2xl'], default: 'xl' },
+      opacity: { type: Number, min: 10, max: 100, default: 100 },
+      backgroundColor: { type: String, trim: true, default: '', maxlength: 20 },
+      textColor: { type: String, trim: true, default: '', maxlength: 20 },
+      fontFamily: {
+        type: String,
+        enum: ['', 'sans', 'heading', 'serif', 'mono'],
+        default: '',
+      },
+      fontWeight: {
+        type: String,
+        enum: ['', 'normal', 'medium', 'semibold', 'bold'],
+        default: '',
+      },
+      italic: { type: Boolean, default: false },
+      fontSize: { type: Number, min: 10, max: 96, default: null },
+      slots: { type: mongoose.Schema.Types.Mixed, default: {} },
+    },
+  },
+  { _id: false }
+);
+
 const portfolioSchema = new mongoose.Schema(
   {
     userId: {
@@ -111,6 +181,27 @@ const portfolioSchema = new mongoose.Schema(
     experience: {
       type: [experienceSchema],
       default: [],
+    },
+    blocks: {
+      type: [blockSchema],
+      default: [],
+    },
+    layoutMode: {
+      type: String,
+      enum: ['bento', 'canvas'],
+      default: 'canvas',
+    },
+    canvasHeight: {
+      type: Number,
+      default: 1200,
+      min: 600,
+      max: 6000,
+    },
+    canvasBackgroundColor: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: 20,
     },
     publishedAt: {
       type: Date,

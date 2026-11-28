@@ -1,3 +1,4 @@
+import BentoBlocksRenderer from './BentoBlocksRenderer';
 import {
   DeveloperProTemplate,
   MinimalLightTemplate,
@@ -64,6 +65,10 @@ export const SAMPLE_PORTFOLIO = {
 
 export function PortfolioRenderer({ portfolio, templateSlug }) {
   const slug = templateSlug || portfolio?.templateId?.slug || portfolio?.template?.slug || 'modern-dark';
+
+  if (Array.isArray(portfolio?.blocks) && portfolio.blocks.length > 0) {
+    return <BentoBlocksRenderer portfolio={portfolio} templateSlug={slug} />;
+  }
 
   switch (slug) {
     case 'minimal-light':

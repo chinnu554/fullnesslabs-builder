@@ -60,6 +60,10 @@ export async function createPortfolio(userId, payload) {
     seo: payload.seo || {},
     education: payload.education || [],
     experience: payload.experience || [],
+    blocks: payload.blocks || [],
+    layoutMode: payload.layoutMode || 'canvas',
+    canvasHeight: payload.canvasHeight || 1200,
+    canvasBackgroundColor: payload.canvasBackgroundColor || '',
   });
 
   try {
@@ -143,6 +147,18 @@ export async function updateMyPortfolio(userId, payload) {
   }
   if (Array.isArray(payload.experience)) {
     portfolio.experience = payload.experience;
+  }
+  if (Array.isArray(payload.blocks)) {
+    portfolio.blocks = payload.blocks;
+  }
+  if (payload.layoutMode) {
+    portfolio.layoutMode = payload.layoutMode;
+  }
+  if (typeof payload.canvasHeight === 'number') {
+    portfolio.canvasHeight = payload.canvasHeight;
+  }
+  if (typeof payload.canvasBackgroundColor === 'string') {
+    portfolio.canvasBackgroundColor = payload.canvasBackgroundColor;
   }
 
   await portfolio.save();
