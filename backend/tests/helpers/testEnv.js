@@ -1,0 +1,13 @@
+process.env.NODE_ENV = 'test';
+process.env.PORT = '5000';
+process.env.MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/fullness_labs_test';
+process.env.MONGODB_DATABASE_NAME = 'fullness_labs_test';
+process.env.JWT_ACCESS_SECRET = 'test_access_secret_key_for_fullness_labs_123456';
+process.env.JWT_REFRESH_SECRET = 'test_refresh_secret_key_for_fullness_labs_654321';
+process.env.JWT_ACCESS_EXPIRES_IN = '15m';
+process.env.JWT_REFRESH_EXPIRES_IN = '7d';
+process.env.MAIN_DOMAIN = 'fullnesslabs.online';
+process.env.API_URL = 'https://api.fullnesslabs.online';
+process.env.CLIENT_URL = 'https://fullnesslabs.online';
+process.env.DASHBOARD_URL = 'https://app.fullnesslabs.online';
+process.env.TRUST_PROXY = '1';
