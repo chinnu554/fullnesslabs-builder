@@ -1187,6 +1187,7 @@ export function FigmaCanvasStudio({
                         top: `${f.y}px`,
                         width: `${f.w}px`,
                         minHeight: `${f.h}px`,
+                        '--bh': `${f.h}px`,
                         zIndex: isStuck ? 999 : (f.z ?? 1),
                         opacity: block.hidden ? 0.35 : (block.style?.opacity ?? 100) / 100,
                       }}
@@ -1330,7 +1331,7 @@ export function FigmaCanvasStudio({
 
                       {/* Actual rendered element */}
                       <div
-                        className={`flex w-full flex-1 flex-col overflow-hidden ${getBlockSurfaceClass(
+                        className={`flex min-h-[var(--bh)] w-full flex-1 flex-col overflow-hidden ${getBlockSurfaceClass(
                           block,
                           theme,
                           { omitGridCols: true }

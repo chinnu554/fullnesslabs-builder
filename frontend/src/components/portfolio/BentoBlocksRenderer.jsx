@@ -325,12 +325,14 @@ export function BentoBlockContent({
   const education = portfolio?.education || [];
   const experience = portfolio?.experience || [];
   const groupedSkills = groupSkills(info.skills || []);
+  const fillMinH = isStudio ? 'min-h-[var(--bh)]' : 'md:min-h-[var(--bh)]';
+  const fillH = isStudio ? 'h-[var(--bh)]' : 'md:h-[var(--bh)]';
 
   switch (block.type) {
     case 'hero':
       return (
         <div
-          className={`flex flex-col gap-5 sm:flex-row sm:items-center ${
+          className={`flex w-full flex-1 flex-col justify-center gap-5 sm:flex-row sm:items-center ${fillMinH} ${
             style.align === 'center' ? 'sm:flex-col sm:text-center' : 'sm:justify-between'
           }`}
         >
@@ -416,7 +418,7 @@ export function BentoBlockContent({
     case 'heading': {
       const Tag = props.level === 'h3' ? 'h3' : 'h2';
       return (
-        <div>
+        <div className={`flex w-full flex-1 flex-col justify-center ${fillMinH}`}>
           <Tag
             {...slot('title', {
               fontClass: 'font-heading',
@@ -446,7 +448,7 @@ export function BentoBlockContent({
 
     case 'text':
       return (
-        <div>
+        <div className={`flex w-full flex-1 flex-col justify-center ${fillMinH}`}>
           {props.title && (
             <h3
               {...slot('title', {
@@ -483,7 +485,7 @@ export function BentoBlockContent({
             ? 'rounded-lg'
             : 'rounded-2xl';
       return (
-        <figure className="flex h-full w-full flex-1 flex-col">
+        <figure className={`flex w-full flex-1 flex-col ${fillH}`}>
           {isSafeHttpUrl(props.url) ? (
             <img
               src={props.url}
@@ -555,7 +557,7 @@ export function BentoBlockContent({
         emScale: 'text-[1em]',
         weightClass: 'font-medium',
         forceColor: true,
-        extraClass: `flex h-full w-full flex-1 items-center ${justifyClass} gap-2 transition-colors ${btnShapeClass} ${btnPadClass} ${variantClass}`.trim(),
+        extraClass: `flex w-full flex-1 items-center ${justifyClass} ${fillMinH} gap-2 transition-colors ${btnShapeClass} ${btnPadClass} ${variantClass}`.trim(),
       });
 
       const colorOverrides = {};
@@ -611,13 +613,13 @@ export function BentoBlockContent({
             : 'justify-start';
       const containerClass =
         layout === 'pills'
-          ? `flex flex-wrap gap-2 ${justifyClass}`
+          ? `flex flex-1 flex-wrap content-stretch items-stretch gap-2 ${justifyClass}`
           : layout === 'grid'
-            ? 'grid gap-2 sm:grid-cols-2'
-            : 'flex flex-col gap-2';
+            ? 'grid flex-1 auto-rows-fr gap-2 sm:grid-cols-2'
+            : 'grid flex-1 auto-rows-fr gap-2';
 
       return (
-        <div>
+        <div className={`flex w-full flex-1 flex-col ${fillMinH}`}>
           {props.title && (
             <h2
               {...slot('title', {
@@ -677,9 +679,9 @@ export function BentoBlockContent({
     case 'stats': {
       const items = Array.isArray(props.items) ? props.items : [];
       return (
-        <div className="grid grid-cols-2 gap-4">
+        <div className={`grid w-full flex-1 grid-cols-2 auto-rows-fr gap-4 ${fillMinH}`}>
           {items.map((stat, idx) => (
-            <div key={idx} className="space-y-1">
+            <div key={idx} className="flex flex-col justify-center space-y-1">
               <p
                 {...slot('value', {
                   fontClass: 'font-heading',
@@ -957,7 +959,7 @@ export function BentoBlockContent({
     case 'navbar': {
       const links = Array.isArray(props.links) ? props.links : [];
       return (
-        <nav className="flex flex-wrap items-center justify-between gap-4">
+        <nav className={`flex w-full flex-1 flex-wrap items-center justify-between gap-4 ${fillMinH}`}>
           <span
             {...slot('brandText', {
               fontClass: 'font-heading',
@@ -1021,6 +1023,7 @@ export function BentoBlockContent({
           title={props.title}
           slides={props.slides || []}
           autoPlay={Boolean(props.autoPlay)}
+          stretchClass={fillH}
           theme={{ ...theme, heading: typo.headingColor, muted: typo.mutedColor }}
           titleSlot={slot('title', {
             fontClass: 'font-heading',
@@ -1046,7 +1049,7 @@ export function BentoBlockContent({
     case 'footer': {
       const links = Array.isArray(props.links) ? props.links : [];
       return (
-        <footer className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <footer className={`flex w-full flex-1 flex-col justify-center gap-3 sm:flex-row sm:items-center sm:justify-between ${fillMinH}`}>
           <div>
             <p
               {...slot('brandName', {
@@ -1127,7 +1130,15 @@ export function BentoBlockContent({
     }
 
     case 'divider':
-      return props.showLine !== false ? <hr className={`border-t ${theme.divider}`} /> : <div className="h-2" />;
+      return (
+        <div className={`flex w-full flex-1 items-center ${fillMinH}`}>
+          {props.showLine !== false ? (
+            <hr className={`w-full border-t ${theme.divider}`} />
+          ) : (
+            <div className="h-2 w-full" />
+          )}
+        </div>
+      );
 
     default:
       return null;
@@ -1239,6 +1250,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                             '--cy': `${relY}px`,
                             '--cw': `${(cf.w / safeW) * 100}%`,
                             '--ch': `${cf.h}px`,
+                            '--bh': `${cf.h}px`,
                             '--cz': cf.z ?? 2,
                             opacity: (child.style?.opacity ?? 100) / 100,
                             ...getBlockInlineStyle(child),

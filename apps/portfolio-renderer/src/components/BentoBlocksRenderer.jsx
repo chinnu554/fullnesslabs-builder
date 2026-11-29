@@ -295,7 +295,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
             ? `${radiusClass} border ${theme.defaultCard}`
             : `${radiusClass} border ${theme.card}`;
 
-    const wrapperClass = `flex-1 overflow-hidden ${variantClass} ${padClass} ${alignClass}`.trim();
+    const wrapperClass = `flex flex-1 flex-col overflow-hidden md:min-h-[var(--bh)] ${variantClass} ${padClass} ${alignClass}`.trim();
     const typo = getEffectiveTypography(style, theme);
     const boxStyle = {};
     if (style.backgroundColor && block.type !== 'button') {
@@ -318,7 +318,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                 return (
                   <header key={block.id} className={wrapperClass} style={inlineColors}>
                     <div
-                      className={`flex flex-col gap-5 sm:flex-row sm:items-center ${
+                      className={`flex w-full flex-1 flex-col justify-center gap-5 sm:flex-row sm:items-center ${
                         style.align === 'center'
                           ? 'sm:flex-col sm:text-center'
                           : 'sm:justify-between'
@@ -407,7 +407,11 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
               case 'heading': {
                 const Tag = props.level === 'h3' ? 'h3' : 'h2';
                 return (
-                  <div key={block.id} className={wrapperClass} style={inlineColors}>
+                  <div
+                    key={block.id}
+                    className={`justify-center ${wrapperClass}`}
+                    style={inlineColors}
+                  >
                     <Tag
                       {...slot('title', {
                         fontClass: 'font-heading',
@@ -437,7 +441,11 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
 
               case 'text':
                 return (
-                  <div key={block.id} className={wrapperClass} style={inlineColors}>
+                  <div
+                    key={block.id}
+                    className={`justify-center ${wrapperClass}`}
+                    style={inlineColors}
+                  >
                     {props.title && (
                       <h3
                         {...slot('title', {
@@ -476,7 +484,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                 return isSafeHttpUrl(props.url) ? (
                   <figure
                     key={block.id}
-                    className={`flex h-full w-full flex-col ${wrapperClass}`}
+                    className={`w-full md:h-[var(--bh)] ${wrapperClass}`}
                     style={inlineColors}
                   >
                     <img
@@ -542,7 +550,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                   emScale: 'text-[1em]',
                   weightClass: 'font-medium',
                   forceColor: true,
-                  extraClass: `flex h-full w-full flex-1 items-center ${justifyClass} gap-2 transition-colors ${btnShapeClass} ${btnPadClass} ${variantClass}`.trim(),
+                  extraClass: `flex w-full flex-1 items-center ${justifyClass} md:min-h-[var(--bh)] gap-2 transition-colors ${btnShapeClass} ${btnPadClass} ${variantClass}`.trim(),
                 });
 
                 const colorOverrides = {};
@@ -597,10 +605,10 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                       : 'justify-start';
                 const containerClass =
                   layout === 'pills'
-                    ? `flex flex-wrap gap-2 ${justifyClass}`
+                    ? `flex flex-1 flex-wrap content-stretch items-stretch gap-2 ${justifyClass}`
                     : layout === 'grid'
-                      ? 'grid gap-2 sm:grid-cols-2'
-                      : 'flex flex-col gap-2';
+                      ? 'grid flex-1 auto-rows-fr gap-2 sm:grid-cols-2'
+                      : 'grid flex-1 auto-rows-fr gap-2';
 
                 return (
                   <div key={block.id} className={wrapperClass} style={inlineColors}>
@@ -654,9 +662,9 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                 const items = Array.isArray(props.items) ? props.items : [];
                 return (
                   <div key={block.id} className={wrapperClass} style={inlineColors}>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid w-full flex-1 grid-cols-2 auto-rows-fr gap-4">
                       {items.map((stat, idx) => (
-                        <div key={idx} className="space-y-1">
+                        <div key={idx} className="flex flex-col justify-center space-y-1">
                           <p
                             {...slot('value', {
                               fontClass: 'font-heading',
@@ -884,8 +892,8 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
               case 'navbar': {
                 const links = Array.isArray(props.links) ? props.links : [];
                 return (
-                  <nav key={block.id} className={wrapperClass} style={inlineColors}>
-                    <div className="flex flex-wrap items-center justify-between gap-4">
+                  <nav key={block.id} className={`justify-center ${wrapperClass}`} style={inlineColors}>
+                    <div className="flex w-full flex-1 flex-wrap items-center justify-between gap-4">
                       <span
                         {...slot('brandText', {
                           fontClass: 'font-heading',
@@ -946,6 +954,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                       title={props.title}
                       slides={props.slides || []}
                       autoPlay={Boolean(props.autoPlay)}
+                      stretchClass="md:h-[var(--bh)]"
                       headingClass={typo.headingColor}
                       mutedClass={typo.mutedColor}
                       dividerClass={theme.divider}
@@ -974,8 +983,8 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
               case 'footer': {
                 const links = Array.isArray(props.links) ? props.links : [];
                 return (
-                  <footer key={block.id} className={wrapperClass} style={inlineColors}>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <footer key={block.id} className={`justify-center ${wrapperClass}`} style={inlineColors}>
+                    <div className="flex w-full flex-1 flex-col justify-center gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p
                           {...slot('brandName', {
@@ -1027,11 +1036,12 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
               }
 
               case 'divider': {
-                const heightClass =
-                  props.height === 'lg' ? 'py-8' : props.height === 'sm' ? 'py-2' : 'py-5';
                 return (
-                  <div key={block.id} className={heightClass}>
-                    {props.showLine !== false && <hr className={`border-t ${theme.divider}`} />}
+                  <div
+                    key={block.id}
+                    className="flex w-full flex-1 items-center md:min-h-[var(--bh)]"
+                  >
+                    {props.showLine !== false && <hr className={`w-full border-t ${theme.divider}`} />}
                   </div>
                 );
               }
@@ -1119,6 +1129,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                             '--cy': `${relY}px`,
                             '--cw': `${(cf.w / safeW) * 100}%`,
                             '--ch': `${cf.h}px`,
+                            '--bh': `${cf.h}px`,
                             '--cz': cf.z ?? 2,
                             opacity: (child.style?.opacity ?? 100) / 100,
                           }}

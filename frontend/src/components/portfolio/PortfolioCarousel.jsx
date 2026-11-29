@@ -15,6 +15,7 @@ export function PortfolioCarousel({
   titleSlot = {},
   slideTitleSlot = {},
   slideCaptionSlot = {},
+  stretchClass = '',
 }) {
   const [index, setIndex] = useState(0);
   const safeSlides = slides.length > 0 ? slides : [];
@@ -46,7 +47,7 @@ export function PortfolioCarousel({
   const nextSlide = () => setIndex((prev) => (prev + 1) % safeSlides.length);
 
   return (
-    <div className="space-y-3">
+    <div className={`flex w-full flex-1 flex-col gap-2.5 ${stretchClass}`}>
       {title && (
         <h3
           {...titleSlot}
@@ -58,16 +59,16 @@ export function PortfolioCarousel({
         </h3>
       )}
 
-      <div className="relative overflow-hidden rounded-xl border border-current/15">
+      <div className="relative flex min-h-[140px] flex-1 flex-col overflow-hidden rounded-xl border border-current/15">
         {isSafeHttpUrl(current.imageUrl) ? (
           <img
             src={current.imageUrl}
             alt={current.title || `Slide ${index + 1}`}
             loading="lazy"
-            className="h-56 w-full object-cover sm:h-64"
+            className="min-h-0 w-full flex-1 object-cover"
           />
         ) : (
-          <div className={`flex h-48 items-center justify-center bg-black/20 px-6 text-center text-xs ${theme.muted || ''}`}>
+          <div className={`flex min-h-[120px] w-full flex-1 items-center justify-center bg-black/20 px-6 text-center text-xs ${theme.muted || ''}`}>
             {current.title || 'Add a slide image URL or upload in the inspector'}
           </div>
         )}
