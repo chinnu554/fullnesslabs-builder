@@ -273,8 +273,6 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
       block.type === 'image' &&
       !style.backgroundColor &&
       (style.variant === 'minimal' || style.variant === 'card' || !style.variant);
-    const isMinimalLinks =
-      block.type === 'links' && (style.variant || 'minimal') === 'minimal' && !style.backgroundColor;
     const padClass =
       block.type === 'button' || block.type === 'divider'
         ? 'p-0'
@@ -302,16 +300,6 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
     const boxStyle = {};
     if (style.backgroundColor && block.type !== 'button') {
       boxStyle.backgroundColor = style.backgroundColor;
-    }
-    if (!isMinimalLinks && block.type !== 'button') {
-      if (typeof style.paddingX === 'number' && style.paddingX >= 0) {
-        boxStyle.paddingLeft = `${style.paddingX}px`;
-        boxStyle.paddingRight = `${style.paddingX}px`;
-      }
-      if (typeof style.paddingY === 'number' && style.paddingY >= 0) {
-        boxStyle.paddingTop = `${style.paddingY}px`;
-        boxStyle.paddingBottom = `${style.paddingY}px`;
-      }
     }
     const inlineColors = {
       ...boxStyle,
@@ -558,14 +546,6 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                 });
 
                 const colorOverrides = {};
-                if (typeof style.paddingX === 'number' && style.paddingX >= 0) {
-                  colorOverrides.paddingLeft = `${style.paddingX}px`;
-                  colorOverrides.paddingRight = `${style.paddingX}px`;
-                }
-                if (typeof style.paddingY === 'number' && style.paddingY >= 0) {
-                  colorOverrides.paddingTop = `${style.paddingY}px`;
-                  colorOverrides.paddingBottom = `${style.paddingY}px`;
-                }
                 const effectiveBtnColor = props.buttonColor || style.backgroundColor;
                 if (effectiveBtnColor) {
                   if (btnVariant === 'outline') {
@@ -652,23 +632,6 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                               ? `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 transition-colors hover:opacity-90 ${theme.badge}`
                               : `flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition-colors hover:opacity-90 ${theme.card}`,
                         });
-                        const itemPadStyle = isMinimalOuter
-                          ? {
-                              ...(typeof style.paddingX === 'number'
-                                ? {
-                                    paddingLeft: `${style.paddingX}px`,
-                                    paddingRight: `${style.paddingX}px`,
-                                  }
-                                : {}),
-                              ...(typeof style.paddingY === 'number'
-                                ? {
-                                    paddingTop: `${style.paddingY}px`,
-                                    paddingBottom: `${style.paddingY}px`,
-                                  }
-                                : {}),
-                              ...(linkProps.style || {}),
-                            }
-                          : linkProps.style;
                         return (
                           <a
                             key={idx}
@@ -676,7 +639,6 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                             target={isHttp && newTab ? '_blank' : undefined}
                             rel={isHttp && newTab ? 'noopener noreferrer' : undefined}
                             {...linkProps}
-                            style={itemPadStyle}
                           >
                             <span className="truncate">{item.label}</span>
                             <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />

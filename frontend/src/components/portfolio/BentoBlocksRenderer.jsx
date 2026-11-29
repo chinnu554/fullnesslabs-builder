@@ -114,19 +114,6 @@ export function getBlockInlineStyle(block, { omitTypography = false } = {}) {
   if (style.backgroundColor && block?.type !== 'button') {
     result.backgroundColor = style.backgroundColor;
   }
-  const skipOuterPad =
-    block?.type === 'button' ||
-    (block?.type === 'links' && (style.variant || 'minimal') === 'minimal' && !style.backgroundColor);
-  if (!skipOuterPad) {
-    if (typeof style.paddingX === 'number' && style.paddingX >= 0) {
-      result.paddingLeft = `${style.paddingX}px`;
-      result.paddingRight = `${style.paddingX}px`;
-    }
-    if (typeof style.paddingY === 'number' && style.paddingY >= 0) {
-      result.paddingTop = `${style.paddingY}px`;
-      result.paddingBottom = `${style.paddingY}px`;
-    }
-  }
   if (!omitTypography) {
     Object.assign(result, getBlockTextStyle(block));
   }
@@ -572,14 +559,6 @@ export function BentoBlockContent({
       });
 
       const colorOverrides = {};
-      if (typeof style.paddingX === 'number' && style.paddingX >= 0) {
-        colorOverrides.paddingLeft = `${style.paddingX}px`;
-        colorOverrides.paddingRight = `${style.paddingX}px`;
-      }
-      if (typeof style.paddingY === 'number' && style.paddingY >= 0) {
-        colorOverrides.paddingTop = `${style.paddingY}px`;
-        colorOverrides.paddingBottom = `${style.paddingY}px`;
-      }
       const effectiveBtnColor = props.buttonColor || style.backgroundColor;
       if (effectiveBtnColor) {
         if (btnVariant === 'outline') {
@@ -672,17 +651,6 @@ export function BentoBlockContent({
                       ? `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 transition-colors hover:opacity-90 ${theme.badge}`
                       : `flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition-colors hover:opacity-90 ${theme.card}`,
                 });
-                const itemPadStyle = isMinimalOuter
-                  ? {
-                      ...(typeof style.paddingX === 'number'
-                        ? { paddingLeft: `${style.paddingX}px`, paddingRight: `${style.paddingX}px` }
-                        : {}),
-                      ...(typeof style.paddingY === 'number'
-                        ? { paddingTop: `${style.paddingY}px`, paddingBottom: `${style.paddingY}px` }
-                        : {}),
-                      ...(linkProps.style || {}),
-                    }
-                  : linkProps.style;
                 return isSafe ? (
                   <a
                     key={idx}
@@ -690,13 +658,12 @@ export function BentoBlockContent({
                     target={isHttp && newTab ? '_blank' : undefined}
                     rel={isHttp && newTab ? 'noopener noreferrer' : undefined}
                     {...linkProps}
-                    style={itemPadStyle}
                   >
                     <span className="truncate">{item.label}</span>
                     <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
                   </a>
                 ) : (
-                  <span key={idx} {...linkProps} style={itemPadStyle}>
+                  <span key={idx} {...linkProps}>
                     <span className="truncate">{item.label}</span>
                   </span>
                 );

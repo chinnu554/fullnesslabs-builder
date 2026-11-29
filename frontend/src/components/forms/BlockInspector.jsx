@@ -138,10 +138,10 @@ export function BlockInspector({
         </div>
       </div>
 
-      {/* Background Box Size (Width, Height & Inner Padding px) */}
+      {/* Background Box Size (Width & Height) */}
       <div className="space-y-2.5 rounded-xl border border-border-subtle bg-bg-primary/60 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-text-primary">Box Size &amp; Padding</span>
+          <span className="text-xs font-semibold text-text-primary">Box Size</span>
           <div className="flex items-center gap-1">
             {[
               { label: '25%', w: 240 },
@@ -247,102 +247,6 @@ export function BlockInspector({
             </span>
           </div>
         </div>
-
-        <div className="space-y-2 border-t border-border-subtle/70 pt-2">
-          <div className="flex items-center gap-2">
-            <span className="w-16 shrink-0 text-[11px] font-medium text-text-secondary">
-              Padding X
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={96}
-              step={2}
-              value={typeof style.paddingX === 'number' ? style.paddingX : 24}
-              onChange={(e) => updateStyle('paddingX', Number(e.target.value))}
-              className="min-w-0 flex-1 accent-accent-primary"
-            />
-            <input
-              type="number"
-              min={0}
-              max={120}
-              placeholder="Auto"
-              value={style.paddingX ?? ''}
-              onChange={(e) => {
-                const raw = e.target.value;
-                if (raw === '') {
-                  updateStyle('paddingX', null);
-                  return;
-                }
-                const val = Number(raw);
-                if (!Number.isNaN(val)) {
-                  updateStyle('paddingX', Math.max(0, Math.min(120, val)));
-                }
-              }}
-              className="w-14 shrink-0 rounded border border-border-subtle bg-bg-secondary px-1.5 py-1 text-center font-mono text-xs text-text-primary"
-            />
-            {typeof style.paddingX === 'number' ? (
-              <button
-                type="button"
-                onClick={() => updateStyle('paddingX', null)}
-                className="w-7 shrink-0 text-right text-[10px] text-accent-primary hover:underline"
-              >
-                Auto
-              </button>
-            ) : (
-              <span className="w-7 shrink-0 text-right font-mono text-[10px] text-text-secondary">
-                px
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="w-16 shrink-0 text-[11px] font-medium text-text-secondary">
-              Padding Y
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={96}
-              step={2}
-              value={typeof style.paddingY === 'number' ? style.paddingY : 24}
-              onChange={(e) => updateStyle('paddingY', Number(e.target.value))}
-              className="min-w-0 flex-1 accent-accent-primary"
-            />
-            <input
-              type="number"
-              min={0}
-              max={120}
-              placeholder="Auto"
-              value={style.paddingY ?? ''}
-              onChange={(e) => {
-                const raw = e.target.value;
-                if (raw === '') {
-                  updateStyle('paddingY', null);
-                  return;
-                }
-                const val = Number(raw);
-                if (!Number.isNaN(val)) {
-                  updateStyle('paddingY', Math.max(0, Math.min(120, val)));
-                }
-              }}
-              className="w-14 shrink-0 rounded border border-border-subtle bg-bg-secondary px-1.5 py-1 text-center font-mono text-xs text-text-primary"
-            />
-            {typeof style.paddingY === 'number' ? (
-              <button
-                type="button"
-                onClick={() => updateStyle('paddingY', null)}
-                className="w-7 shrink-0 text-right text-[10px] text-accent-primary hover:underline"
-              >
-                Auto
-              </button>
-            ) : (
-              <span className="w-7 shrink-0 text-right font-mono text-[10px] text-text-secondary">
-                px
-              </span>
-            )}
-          </div>
-        </div>
       </div>
 
       {/* Layout & Visual Style Controls */}
@@ -364,48 +268,6 @@ export function BlockInspector({
                 {align}
               </button>
             ))}
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-text-secondary">Spacing / Padding</label>
-          <div className="grid grid-cols-3 gap-1 rounded-lg border border-border-subtle bg-bg-primary p-1">
-            {[
-              { id: 'none', label: 'None (0px)', px: null, legacy: 'sm' },
-              { id: 'compact', label: 'Compact', px: 12, legacy: 'sm' },
-              { id: 'spacious', label: 'Spacious', px: 24, legacy: 'lg' },
-            ].map((pad) => {
-              const curX = style.paddingX ?? null;
-              const curY = style.paddingY ?? null;
-              const isActive =
-                pad.px === null
-                  ? curX === null && curY === null
-                  : curX === pad.px && curY === pad.px;
-              return (
-                <button
-                  key={pad.id}
-                  type="button"
-                  onClick={() =>
-                    onChange({
-                      ...block,
-                      style: {
-                        ...style,
-                        padding: pad.legacy,
-                        paddingX: pad.px,
-                        paddingY: pad.px,
-                      },
-                    })
-                  }
-                  className={`rounded-md py-1 text-xs font-medium ${
-                    isActive
-                      ? 'bg-accent-primary text-white'
-                      : 'text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  {pad.label}
-                </button>
-              );
-            })}
           </div>
         </div>
 
