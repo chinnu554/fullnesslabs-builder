@@ -371,23 +371,41 @@ export function BlockInspector({
           <label className="text-xs font-medium text-text-secondary">Spacing / Padding</label>
           <div className="grid grid-cols-3 gap-1 rounded-lg border border-border-subtle bg-bg-primary p-1">
             {[
-              { id: 'sm', label: 'Compact' },
-              { id: 'md', label: 'Normal' },
-              { id: 'lg', label: 'Spacious' },
-            ].map((pad) => (
-              <button
-                key={pad.id}
-                type="button"
-                onClick={() => updateStyle('padding', pad.id)}
-                className={`rounded-md py-1 text-xs font-medium ${
-                  (style.padding || 'md') === pad.id
-                    ? 'bg-accent-primary text-white'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                {pad.label}
-              </button>
-            ))}
+              { id: 'none', label: 'None (0px)', px: null, legacy: 'sm' },
+              { id: 'compact', label: 'Compact', px: 12, legacy: 'sm' },
+              { id: 'spacious', label: 'Spacious', px: 24, legacy: 'lg' },
+            ].map((pad) => {
+              const curX = style.paddingX ?? null;
+              const curY = style.paddingY ?? null;
+              const isActive =
+                pad.px === null
+                  ? curX === null && curY === null
+                  : curX === pad.px && curY === pad.px;
+              return (
+                <button
+                  key={pad.id}
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...block,
+                      style: {
+                        ...style,
+                        padding: pad.legacy,
+                        paddingX: pad.px,
+                        paddingY: pad.px,
+                      },
+                    })
+                  }
+                  className={`rounded-md py-1 text-xs font-medium ${
+                    isActive
+                      ? 'bg-accent-primary text-white'
+                      : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  {pad.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -395,7 +413,7 @@ export function BlockInspector({
           <div className="min-w-0 space-y-1">
             <label className="text-xs font-medium text-text-secondary">Card Style</label>
             <select
-              value={style.variant || 'card'}
+              value={style.variant || 'minimal'}
               onChange={(e) => updateStyle('variant', e.target.value)}
               className="w-full rounded-lg border border-border-subtle bg-bg-primary px-2.5 py-1.5 text-xs text-text-primary focus:border-accent-primary focus:outline-none"
             >
@@ -1068,26 +1086,15 @@ export function BlockInspector({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-4 text-xs text-text-primary">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={props.openInNewTab !== false}
-                onChange={(e) => updateProp('openInNewTab', e.target.checked)}
-                className="accent-accent-primary"
-              />
-              Open external in new tab
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={Boolean(props.fullWidth)}
-                onChange={(e) => updateProp('fullWidth', e.target.checked)}
-                className="accent-accent-primary"
-              />
-              Full width
-            </label>
-          </div>
+          <label className="flex items-center gap-2 text-xs text-text-primary">
+            <input
+              type="checkbox"
+              checked={props.openInNewTab !== false}
+              onChange={(e) => updateProp('openInNewTab', e.target.checked)}
+              className="accent-accent-primary"
+            />
+            Open external in new tab
+          </label>
         </div>
       )}
 

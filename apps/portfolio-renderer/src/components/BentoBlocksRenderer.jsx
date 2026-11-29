@@ -51,7 +51,7 @@ const THEME_TOKENS = {
   },
 };
 
-const PADDING_CLASS = { sm: 'p-4', md: 'p-6', lg: 'p-8' };
+const PADDING_CLASS = { sm: 'p-0', md: 'p-0', lg: 'p-0' };
 const ALIGN_CLASS = { left: 'text-left', center: 'text-center', right: 'text-right' };
 
 function isSafeHttpUrl(url) {
@@ -268,13 +268,17 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
   const getSurfaceMeta = (block) => {
     const props = block.props || {};
     const style = block.style || {};
-    const isMinimalButton =
-      block.type === 'button' && (style.variant || 'card') === 'minimal' && !style.backgroundColor;
-    const isMinimalLinks =
-      block.type === 'links' && (style.variant || 'card') === 'minimal' && !style.backgroundColor;
-    const padClass =
-      isMinimalButton || isMinimalLinks ? 'p-0' : PADDING_CLASS[style.padding] || PADDING_CLASS.md;
     const alignClass = ALIGN_CLASS[style.align] || ALIGN_CLASS.left;
+    const isFramelessImage =
+      block.type === 'image' &&
+      !style.backgroundColor &&
+      (style.variant === 'minimal' || style.variant === 'card' || !style.variant);
+    const isMinimalLinks =
+      block.type === 'links' && (style.variant || 'minimal') === 'minimal' && !style.backgroundColor;
+    const padClass =
+      block.type === 'button' || block.type === 'divider'
+        ? 'p-0'
+        : PADDING_CLASS[style.padding] || 'p-0';
     const radiusClass =
       style.radius === 'none'
         ? 'rounded-none'
@@ -285,8 +289,8 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
             : 'rounded-2xl';
 
     const variantClass =
-      style.variant === 'minimal'
-        ? `${style.backgroundColor ? radiusClass : ''} border-transparent bg-transparent`.trim()
+      block.type === 'button' || style.variant === 'minimal' || isFramelessImage
+        ? `${style.backgroundColor && block.type !== 'button' ? radiusClass : ''} border-transparent bg-transparent`.trim()
         : style.variant === 'accent'
           ? `${radiusClass} border ${theme.accentCard}`
           : style.variant === 'default'
@@ -296,7 +300,9 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
     const wrapperClass = `flex-1 overflow-hidden ${variantClass} ${padClass} ${alignClass}`.trim();
     const typo = getEffectiveTypography(style, theme);
     const boxStyle = {};
-    if (style.backgroundColor) boxStyle.backgroundColor = style.backgroundColor;
+    if (style.backgroundColor && block.type !== 'button') {
+      boxStyle.backgroundColor = style.backgroundColor;
+    }
     if (!isMinimalLinks && block.type !== 'button') {
       if (typeof style.paddingX === 'number' && style.paddingX >= 0) {
         boxStyle.paddingLeft = `${style.paddingX}px`;
@@ -480,12 +486,16 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                       ? 'rounded-lg'
                       : 'rounded-2xl';
                 return isSafeHttpUrl(props.url) ? (
-                  <figure key={block.id} className={wrapperClass} style={inlineColors}>
+                  <figure
+                    key={block.id}
+                    className={`flex h-full w-full flex-col ${wrapperClass}`}
+                    style={inlineColors}
+                  >
                     <img
                       src={props.url}
                       alt={props.alt || 'Portfolio image'}
                       loading="lazy"
-                      className={`mx-auto max-h-96 w-full object-cover ${radius}`}
+                      className={`min-h-0 w-full flex-1 object-cover ${radius}`}
                     />
                     {props.caption && (
                       <figcaption
@@ -493,7 +503,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                           sizeClass: 'text-xs',
                           emScale: 'text-[0.85em]',
                           colorClass: theme.muted,
-                          extraClass: 'mt-2.5',
+                          extraClass: 'mt-2',
                         })}
                       >
                         {props.caption}
@@ -510,10 +520,10 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                 const btnVariant = props.buttonVariant || 'solid';
                 const btnPadClass =
                   props.buttonSize === 'lg'
-                    ? 'px-6 py-3'
+                    ? 'px-5 py-2.5'
                     : props.buttonSize === 'sm'
-                      ? 'px-3.5 py-1.5'
-                      : 'px-5 py-2.5';
+                      ? 'px-3 py-1'
+                      : 'px-4 py-1.5';
                 const btnSizeText =
                   props.buttonSize === 'lg'
                     ? 'text-base'
@@ -526,7 +536,12 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                     : props.rounded === 'md'
                       ? 'rounded-lg'
                       : 'rounded-xl';
-                const widthClass = props.fullWidth ? 'w-full justify-center' : '';
+                const justifyClass =
+                  style.align === 'left'
+                    ? 'justify-start'
+                    : style.align === 'right'
+                      ? 'justify-end'
+                      : 'justify-center';
                 const variantClass =
                   btnVariant === 'outline'
                     ? `border ${theme.divider} bg-transparent hover:bg-white/5 ${theme.heading}`
@@ -539,7 +554,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                   emScale: 'text-[1em]',
                   weightClass: 'font-medium',
                   forceColor: true,
-                  extraClass: `inline-flex items-center gap-2 transition-colors ${btnShapeClass} ${btnPadClass} ${widthClass} ${variantClass}`.trim(),
+                  extraClass: `flex h-full w-full flex-1 items-center ${justifyClass} gap-2 transition-colors ${btnShapeClass} ${btnPadClass} ${variantClass}`.trim(),
                 });
 
                 const colorOverrides = {};
@@ -551,15 +566,16 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                   colorOverrides.paddingTop = `${style.paddingY}px`;
                   colorOverrides.paddingBottom = `${style.paddingY}px`;
                 }
-                if (props.buttonColor) {
+                const effectiveBtnColor = props.buttonColor || style.backgroundColor;
+                if (effectiveBtnColor) {
                   if (btnVariant === 'outline') {
-                    colorOverrides.borderColor = props.buttonColor;
-                    if (!btnSlot.style?.color) colorOverrides.color = props.buttonColor;
+                    colorOverrides.borderColor = effectiveBtnColor;
+                    if (!btnSlot.style?.color) colorOverrides.color = effectiveBtnColor;
                   } else if (btnVariant === 'ghost') {
-                    if (!btnSlot.style?.color) colorOverrides.color = props.buttonColor;
+                    if (!btnSlot.style?.color) colorOverrides.color = effectiveBtnColor;
                   } else {
-                    colorOverrides.backgroundColor = props.buttonColor;
-                    colorOverrides.borderColor = props.buttonColor;
+                    colorOverrides.backgroundColor = effectiveBtnColor;
+                    colorOverrides.borderColor = effectiveBtnColor;
                   }
                 }
                 const mergedBtnStyle =
@@ -570,21 +586,19 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                 return (
                   <div
                     key={block.id}
-                    className={`flex flex-col justify-center ${wrapperClass}`}
+                    className={`flex h-full w-full flex-1 ${wrapperClass}`}
                     style={inlineColors}
                   >
-                    <div className={props.fullWidth ? 'w-full' : ''}>
-                      <a
-                        href={props.url}
-                        target={isHttp && newTab ? '_blank' : undefined}
-                        rel={isHttp && newTab ? 'noopener noreferrer' : undefined}
-                        {...btnSlot}
-                        style={mergedBtnStyle}
-                      >
-                        <span>{props.label || 'Learn More'}</span>
-                        {isHttp && <ExternalLink className="h-4 w-4 shrink-0" />}
-                      </a>
-                    </div>
+                    <a
+                      href={props.url}
+                      target={isHttp && newTab ? '_blank' : undefined}
+                      rel={isHttp && newTab ? 'noopener noreferrer' : undefined}
+                      {...btnSlot}
+                      style={mergedBtnStyle}
+                    >
+                      <span>{props.label || 'Learn More'}</span>
+                      {isHttp && <ExternalLink className="h-4 w-4 shrink-0" />}
+                    </a>
                   </div>
                 );
               }
@@ -1072,7 +1086,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
       className={`min-h-screen scroll-smooth ${theme.page}`}
       style={pageBg ? { backgroundColor: pageBg } : undefined}
     >
-      <div className="px-4 py-8 md:py-10">
+      <div className="p-0">
         <div
           className="relative mx-auto flex w-full max-w-[1000px] flex-col gap-4 md:block md:min-h-[var(--canvas-h)]"
           style={{ '--canvas-h': `${canvasHeight}px` }}

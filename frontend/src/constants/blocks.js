@@ -124,8 +124,8 @@ export const BLOCK_CATALOG = Object.freeze([
     },
     defaultStyle: {
       align: 'left',
-      padding: 'md',
-      variant: 'card',
+      padding: 'sm',
+      variant: 'minimal',
       radius: 'xl',
       opacity: 100,
       backgroundColor: '',
@@ -151,7 +151,7 @@ export const BLOCK_CATALOG = Object.freeze([
     defaultStyle: {
       align: 'left',
       padding: 'sm',
-      variant: 'card',
+      variant: 'minimal',
       radius: 'xl',
       opacity: 100,
       backgroundColor: '',
@@ -183,7 +183,7 @@ export const BLOCK_CATALOG = Object.freeze([
       title: 'Currently Building',
       body: 'Share what you are working on, your design philosophy, or availability.',
     },
-    defaultStyle: { align: 'left', padding: 'md', variant: 'card', radius: 'xl', opacity: 100 },
+    defaultStyle: { align: 'left', padding: 'sm', variant: 'minimal', radius: 'xl', opacity: 100 },
   },
   {
     type: 'image',
@@ -201,7 +201,7 @@ export const BLOCK_CATALOG = Object.freeze([
     defaultStyle: {
       align: 'center',
       padding: 'sm',
-      variant: 'card',
+      variant: 'minimal',
       radius: 'xl',
       opacity: 100,
       backgroundColor: '',
@@ -233,8 +233,8 @@ export const BLOCK_CATALOG = Object.freeze([
     },
     defaultStyle: {
       align: 'left',
-      padding: 'md',
-      variant: 'card',
+      padding: 'sm',
+      variant: 'minimal',
       radius: 'xl',
       opacity: 100,
       backgroundColor: '',
@@ -247,7 +247,7 @@ export const BLOCK_CATALOG = Object.freeze([
     description: 'Customizable link or #section button',
     category: 'Elements',
     defaultColSpan: 1,
-    defaultFrame: { x: 32, y: 520, w: 220, h: 68, z: 3, locked: false },
+    defaultFrame: { x: 32, y: 520, w: 180, h: 44, z: 3, locked: false },
     defaultProps: {
       label: 'Get in Touch',
       url: 'https://fullnesslabs.online',
@@ -256,7 +256,7 @@ export const BLOCK_CATALOG = Object.freeze([
       buttonSize: 'md',
       buttonColor: '',
       rounded: 'xl',
-      fullWidth: false,
+      fullWidth: true,
     },
     defaultStyle: {
       align: 'center',
@@ -281,7 +281,7 @@ export const BLOCK_CATALOG = Object.freeze([
         { label: 'Shipped', value: '20+ apps' },
       ],
     },
-    defaultStyle: { align: 'center', padding: 'md', variant: 'card', radius: 'xl', opacity: 100 },
+    defaultStyle: { align: 'center', padding: 'sm', variant: 'minimal', radius: 'xl', opacity: 100 },
   },
   {
     type: 'footer',
@@ -301,8 +301,8 @@ export const BLOCK_CATALOG = Object.freeze([
     },
     defaultStyle: {
       align: 'left',
-      padding: 'md',
-      variant: 'card',
+      padding: 'sm',
+      variant: 'minimal',
       radius: 'xl',
       opacity: 100,
       backgroundColor: '',

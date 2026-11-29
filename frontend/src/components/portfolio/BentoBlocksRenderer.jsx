@@ -53,9 +53,9 @@ export const THEME_TOKENS = {
 };
 
 export const PADDING_CLASS = {
-  sm: 'p-4',
-  md: 'p-6',
-  lg: 'p-8',
+  sm: 'p-0',
+  md: 'p-0',
+  lg: 'p-0',
 };
 
 export const ALIGN_CLASS = {
@@ -111,10 +111,12 @@ export function getBlockTextStyle(block) {
 export function getBlockInlineStyle(block, { omitTypography = false } = {}) {
   const style = block?.style || {};
   const result = {};
-  if (style.backgroundColor) result.backgroundColor = style.backgroundColor;
+  if (style.backgroundColor && block?.type !== 'button') {
+    result.backgroundColor = style.backgroundColor;
+  }
   const skipOuterPad =
     block?.type === 'button' ||
-    (block?.type === 'links' && (style.variant || 'card') === 'minimal' && !style.backgroundColor);
+    (block?.type === 'links' && (style.variant || 'minimal') === 'minimal' && !style.backgroundColor);
   if (!skipOuterPad) {
     if (typeof style.paddingX === 'number' && style.paddingX >= 0) {
       result.paddingLeft = `${style.paddingX}px`;
@@ -278,21 +280,25 @@ function SocialLinks({ socialLinks = {}, theme, align = 'left' }) {
 export function getBlockSurfaceClass(block, theme, { omitGridCols = false } = {}) {
   const style = block.style || {};
   const colClass = omitGridCols ? '' : block.colSpan === 1 ? 'md:col-span-1' : 'md:col-span-2';
-  const isMinimalButton =
-    block.type === 'button' && (style.variant || 'card') === 'minimal' && !style.backgroundColor;
-  const isMinimalLinks =
-    block.type === 'links' && (style.variant || 'card') === 'minimal' && !style.backgroundColor;
+  const alignClass = ALIGN_CLASS[style.align] || ALIGN_CLASS.left;
+
+  if (block.type === 'button') {
+    return `${colClass} border-transparent bg-transparent p-0 ${alignClass}`.trim();
+  }
+
+  const isFramelessImage =
+    block.type === 'image' &&
+    !style.backgroundColor &&
+    (style.variant === 'minimal' || style.variant === 'card' || !style.variant);
+
   const padClass =
     block.type === 'divider'
       ? block.props?.height === 'lg'
-        ? 'py-8'
+        ? 'py-4'
         : block.props?.height === 'sm'
-          ? 'py-2'
-          : 'py-5'
-      : isMinimalButton || isMinimalLinks
-        ? 'p-0'
-        : PADDING_CLASS[style.padding] || PADDING_CLASS.md;
-  const alignClass = ALIGN_CLASS[style.align] || ALIGN_CLASS.left;
+          ? 'py-0'
+          : 'py-2'
+      : PADDING_CLASS[style.padding] || 'p-0';
 
   const radiusClass =
     style.radius === 'none'
@@ -304,7 +310,7 @@ export function getBlockSurfaceClass(block, theme, { omitGridCols = false } = {}
           : 'rounded-2xl';
 
   const variantClass =
-    block.type === 'divider' || style.variant === 'minimal'
+    block.type === 'divider' || style.variant === 'minimal' || isFramelessImage
       ? `${style.backgroundColor ? radiusClass : ''} border-transparent bg-transparent`.trim()
       : style.variant === 'accent'
         ? `${radiusClass} border ${theme.accentCard}`
@@ -490,17 +496,17 @@ export function BentoBlockContent({
             ? 'rounded-lg'
             : 'rounded-2xl';
       return (
-        <figure>
+        <figure className="flex h-full w-full flex-1 flex-col">
           {isSafeHttpUrl(props.url) ? (
             <img
               src={props.url}
               alt={props.alt || 'Portfolio image'}
               loading="lazy"
-              className={`mx-auto max-h-80 w-full object-cover ${radius}`}
+              className={`min-h-0 w-full flex-1 object-cover ${radius}`}
             />
           ) : (
             <div
-              className={`flex h-44 items-center justify-center border border-dashed ${theme.divider} ${radius} ${typo.sizeClass('text-xs')} ${typo.mutedColor}`}
+              className={`flex h-full min-h-[100px] w-full flex-1 items-center justify-center border border-dashed ${theme.divider} ${radius} ${typo.sizeClass('text-xs')} ${typo.mutedColor}`}
             >
               Add an image URL or upload in the inspector
             </div>
@@ -511,7 +517,7 @@ export function BentoBlockContent({
                 sizeClass: 'text-xs',
                 emScale: 'text-[0.85em]',
                 colorClass: theme.muted,
-                extraClass: 'mt-2.5',
+                extraClass: 'mt-2',
               })}
             >
               {props.caption}
@@ -528,10 +534,10 @@ export function BentoBlockContent({
       const btnVariant = props.buttonVariant || 'solid';
       const btnPadClass =
         props.buttonSize === 'lg'
-          ? 'px-6 py-3'
+          ? 'px-5 py-2.5'
           : props.buttonSize === 'sm'
-            ? 'px-3.5 py-1.5'
-            : 'px-5 py-2.5';
+            ? 'px-3 py-1'
+            : 'px-4 py-1.5';
       const btnSizeText =
         props.buttonSize === 'lg'
           ? 'text-base'
@@ -544,7 +550,12 @@ export function BentoBlockContent({
           : props.rounded === 'md'
             ? 'rounded-lg'
             : 'rounded-xl';
-      const widthClass = props.fullWidth ? 'w-full justify-center' : '';
+      const justifyClass =
+        style.align === 'left'
+          ? 'justify-start'
+          : style.align === 'right'
+            ? 'justify-end'
+            : 'justify-center';
       const variantClass =
         btnVariant === 'outline'
           ? `border ${theme.divider} bg-transparent hover:bg-white/5 ${theme.heading}`
@@ -557,7 +568,7 @@ export function BentoBlockContent({
         emScale: 'text-[1em]',
         weightClass: 'font-medium',
         forceColor: true,
-        extraClass: `inline-flex items-center gap-2 transition-colors ${btnShapeClass} ${btnPadClass} ${widthClass} ${variantClass}`.trim(),
+        extraClass: `flex h-full w-full flex-1 items-center ${justifyClass} gap-2 transition-colors ${btnShapeClass} ${btnPadClass} ${variantClass}`.trim(),
       });
 
       const colorOverrides = {};
@@ -569,15 +580,16 @@ export function BentoBlockContent({
         colorOverrides.paddingTop = `${style.paddingY}px`;
         colorOverrides.paddingBottom = `${style.paddingY}px`;
       }
-      if (props.buttonColor) {
+      const effectiveBtnColor = props.buttonColor || style.backgroundColor;
+      if (effectiveBtnColor) {
         if (btnVariant === 'outline') {
-          colorOverrides.borderColor = props.buttonColor;
-          if (!btnSlot.style?.color) colorOverrides.color = props.buttonColor;
+          colorOverrides.borderColor = effectiveBtnColor;
+          if (!btnSlot.style?.color) colorOverrides.color = effectiveBtnColor;
         } else if (btnVariant === 'ghost') {
-          if (!btnSlot.style?.color) colorOverrides.color = props.buttonColor;
+          if (!btnSlot.style?.color) colorOverrides.color = effectiveBtnColor;
         } else {
-          colorOverrides.backgroundColor = props.buttonColor;
-          colorOverrides.borderColor = props.buttonColor;
+          colorOverrides.backgroundColor = effectiveBtnColor;
+          colorOverrides.borderColor = effectiveBtnColor;
         }
       }
       const mergedBtnStyle =
@@ -586,25 +598,23 @@ export function BentoBlockContent({
           : undefined;
 
       return (
-        <div className="flex flex-1 flex-col justify-center">
-          <div className={props.fullWidth ? 'w-full' : ''}>
-            {isSafe ? (
-              <a
-                href={props.url}
-                target={isHttp && newTab ? '_blank' : undefined}
-                rel={isHttp && newTab ? 'noopener noreferrer' : undefined}
-                {...btnSlot}
-                style={mergedBtnStyle}
-              >
-                <span>{props.label || 'Learn More'}</span>
-                {isHttp && <ExternalLink className="h-4 w-4 shrink-0" />}
-              </a>
-            ) : (
-              <span {...btnSlot} style={mergedBtnStyle}>
-                {props.label || 'Learn More'}
-              </span>
-            )}
-          </div>
+        <div className="flex h-full w-full flex-1">
+          {isSafe ? (
+            <a
+              href={props.url}
+              target={isHttp && newTab ? '_blank' : undefined}
+              rel={isHttp && newTab ? 'noopener noreferrer' : undefined}
+              {...btnSlot}
+              style={mergedBtnStyle}
+            >
+              <span>{props.label || 'Learn More'}</span>
+              {isHttp && <ExternalLink className="h-4 w-4 shrink-0" />}
+            </a>
+          ) : (
+            <span {...btnSlot} style={mergedBtnStyle}>
+              {props.label || 'Learn More'}
+            </span>
+          )}
         </div>
       );
     }
@@ -1187,7 +1197,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
       className={`min-h-full scroll-smooth ${theme.page}`}
       style={pageBg ? { backgroundColor: pageBg } : undefined}
     >
-      <div className="px-4 py-8">
+      <div className="p-0">
         <div
           className="relative mx-auto flex w-full max-w-[1000px] flex-col gap-4 md:block md:min-h-[var(--canvas-h)]"
           style={{ '--canvas-h': `${canvasHeight}px` }}
@@ -1266,7 +1276,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                             opacity: (child.style?.opacity ?? 100) / 100,
                             ...getBlockInlineStyle(child),
                           }}
-                          className={`overflow-hidden md:absolute md:left-[var(--cx)] md:top-[var(--cy)] md:w-[var(--cw)] md:min-h-[var(--ch)] md:z-[var(--cz)] ${getBlockSurfaceClass(
+                          className={`flex flex-col overflow-hidden md:absolute md:left-[var(--cx)] md:top-[var(--cy)] md:w-[var(--cw)] md:min-h-[var(--ch)] md:z-[var(--cz)] ${getBlockSurfaceClass(
                             child,
                             theme,
                             { omitGridCols: true }
