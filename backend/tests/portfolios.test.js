@@ -257,6 +257,8 @@ describe('Portfolios, Usernames & Projects Ownership', () => {
               padding: 'sm',
               paddingX: 10,
               paddingY: 6,
+              marginX: 12,
+              marginY: 8,
               variant: 'minimal',
               radius: 'xl',
               opacity: 100,
@@ -291,6 +293,8 @@ describe('Portfolios, Usernames & Projects Ownership', () => {
     assert.equal(patchRes.body.data.portfolio.blocks[7].frame.w, 48);
     assert.equal(patchRes.body.data.portfolio.blocks[7].style.paddingX, 10);
     assert.equal(patchRes.body.data.portfolio.blocks[7].style.paddingY, 6);
+    assert.equal(patchRes.body.data.portfolio.blocks[7].style.marginX, 12);
+    assert.equal(patchRes.body.data.portfolio.blocks[7].style.marginY, 8);
     assert.equal(patchRes.body.data.portfolio.blocks[7].props.url, '#about');
     assert.equal(patchRes.body.data.portfolio.blocks[7].props.buttonVariant, 'outline');
 

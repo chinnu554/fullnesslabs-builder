@@ -144,6 +144,8 @@ const blockStyleSchema = z
     padding: z.enum(['sm', 'md', 'lg']).optional().default('md'),
     paddingX: z.number().min(0).max(120).nullable().optional().default(null),
     paddingY: z.number().min(0).max(120).nullable().optional().default(null),
+    marginX: z.number().min(0).max(120).nullable().optional().default(null),
+    marginY: z.number().min(0).max(120).nullable().optional().default(null),
     variant: z.enum(['default', 'card', 'accent', 'minimal']).optional().default('card'),
     radius: z.enum(['none', 'md', 'xl', '2xl']).optional().default('xl'),
     opacity: z.number().min(10).max(100).optional().default(100),

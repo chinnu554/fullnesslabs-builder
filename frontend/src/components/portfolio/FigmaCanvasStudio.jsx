@@ -114,7 +114,8 @@ export function FigmaCanvasStudio({
   onSaveNow,
 }) {
   const [leftTab, setLeftTab] = useState('elements'); // elements | layers
-  const [mobilePanel, setMobilePanel] = useState('canvas'); // palette | canvas | inspector
+  const [showLeftDrawer, setShowLeftDrawer] = useState(false);
+  const [showDesignDrawer, setShowDesignDrawer] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [snapToGrid, setSnapToGrid] = useState(true);
   const [activeGuideX, setActiveGuideX] = useState(null);
@@ -277,7 +278,7 @@ export function FigmaCanvasStudio({
 
       commitBlocks(nextList);
       onSelectBlock(created.id);
-      setMobilePanel('canvas');
+      setShowDesignDrawer(true);
     },
     [
       normalizedBlocks,
@@ -343,12 +344,23 @@ export function FigmaCanvasStudio({
     }));
   };
 
+  const getBoardScale = useCallback(() => {
+    const rect = artboardRef.current?.getBoundingClientRect();
+    const widthPx = rect?.width || CANVAS_WIDTH * zoom;
+    return {
+      rect,
+      pxPerUnitX: Math.max(0.1, widthPx / CANVAS_WIDTH),
+      pxPerUnitY: Math.max(0.1, zoom),
+    };
+  }, [zoom]);
+
   const applyDragPosition = useCallback(
     (session, clientX, clientY) => {
       if (!session) return;
+      const { rect, pxPerUnitX, pxPerUnitY } = getBoardScale();
 
       if (session.mode === 'artboard-height') {
-        const dy = (clientY - session.startClientY) / zoom;
+        const dy = (clientY - session.startClientY) / pxPerUnitY;
         const nextH = clamp(snapValue(session.startHeight + dy, snapToGrid), 600, 6000);
         onChangeCanvasHeight(nextH);
         setInteractionInfo(`Canvas Height: ${nextH}px`);
@@ -362,14 +374,13 @@ export function FigmaCanvasStudio({
       let nextH = startF.h;
 
       if (session.mode === 'move' || session.mode === 'sticky-move') {
-        const rect = artboardRef.current?.getBoundingClientRect();
         if (
           rect &&
           typeof session.grabOffsetX === 'number' &&
           typeof session.grabOffsetY === 'number'
         ) {
-          const artX = (clientX - rect.left) / zoom;
-          const artY = (clientY - rect.top) / zoom;
+          const artX = (clientX - rect.left) / pxPerUnitX;
+          const artY = (clientY - rect.top) / pxPerUnitY;
           nextX = clamp(
             snapValue(artX - session.grabOffsetX, snapToGrid),
             0,
@@ -377,8 +388,8 @@ export function FigmaCanvasStudio({
           );
           nextY = clamp(snapValue(artY - session.grabOffsetY, snapToGrid), 0, 5800);
         } else {
-          const dx = (clientX - session.startClientX) / zoom;
-          const dy = (clientY - session.startClientY) / zoom;
+          const dx = (clientX - session.startClientX) / pxPerUnitX;
+          const dy = (clientY - session.startClientY) / pxPerUnitY;
           nextX = clamp(snapValue(startF.x + dx, snapToGrid), 0, CANVAS_WIDTH - startF.w);
           nextY = clamp(snapValue(startF.y + dy, snapToGrid), 0, 5800);
         }
@@ -404,8 +415,8 @@ export function FigmaCanvasStudio({
         }
         setActiveGuideY(foundYGuide);
       } else if (session.mode === 'resize') {
-        const dx = (clientX - session.startClientX) / zoom;
-        const dy = (clientY - session.startClientY) / zoom;
+        const dx = (clientX - session.startClientX) / pxPerUnitX;
+        const dy = (clientY - session.startClientY) / pxPerUnitY;
         const dir = session.handle;
         if (dir.includes('e')) {
           nextW = clamp(snapValue(startF.w + dx, snapToGrid), MIN_W, CANVAS_WIDTH - startF.x);
@@ -448,7 +459,7 @@ export function FigmaCanvasStudio({
             )
       );
     },
-    [zoom, snapToGrid, normalizedBlocks, onChangeBlocks, onChangeCanvasHeight]
+    [getBoardScale, snapToGrid, normalizedBlocks, onChangeBlocks, onChangeCanvasHeight]
   );
 
   // Pointer drag & 8-handle resize engine
@@ -654,10 +665,11 @@ export function FigmaCanvasStudio({
       if (block.frame?.locked) return;
 
       const targetFrame = prevTap.startFrame || { ...block.frame };
-      const rect = artboardRef.current?.getBoundingClientRect();
-      const grabOffsetX = rect ? (e.clientX - rect.left) / zoom - targetFrame.x : 0;
-      const grabOffsetY = rect ? (e.clientY - rect.top) / zoom - targetFrame.y : 0;
+      const { rect, pxPerUnitX, pxPerUnitY } = getBoardScale();
+      const grabOffsetX = rect ? (e.clientX - rect.left) / pxPerUnitX - targetFrame.x : 0;
+      const grabOffsetY = rect ? (e.clientY - rect.top) / pxPerUnitY - targetFrame.y : 0;
 
+      setShowDesignDrawer(false);
       setStickyBlockId(block.id);
       dragSessionRef.current = {
         mode: 'sticky-move',
@@ -690,6 +702,7 @@ export function FigmaCanvasStudio({
       setMultiSelectedIds([block.id]);
       onSelectBlock(block.id);
       setActiveTextSlot(hitSlot);
+      setShowDesignDrawer(true);
       return;
     }
 
@@ -704,26 +717,12 @@ export function FigmaCanvasStudio({
         return next;
       });
       onSelectBlock(block.id);
+      setShowDesignDrawer(true);
       return;
     }
     setMultiSelectedIds([block.id]);
     onSelectBlock(block.id);
-    if (block.frame?.locked) return;
-    const rect = artboardRef.current?.getBoundingClientRect();
-    const grabOffsetX = rect ? (e.clientX - rect.left) / zoom - (block.frame?.x ?? 0) : 0;
-    const grabOffsetY = rect ? (e.clientY - rect.top) / zoom - (block.frame?.y ?? 0) : 0;
-    dragSessionRef.current = {
-      mode: 'move',
-      blockId: block.id,
-      startClientX: e.clientX,
-      startClientY: e.clientY,
-      lastClientX: e.clientX,
-      lastClientY: e.clientY,
-      grabOffsetX,
-      grabOffsetY,
-      startFrame: { ...block.frame },
-      snapshotBlocks: normalizedBlocks,
-    };
+    setShowDesignDrawer(true);
   };
 
   const startResize = (e, block, handle) => {
@@ -744,21 +743,71 @@ export function FigmaCanvasStudio({
   const handleArtboardDrop = (e) => {
     e.preventDefault();
     const type = e.dataTransfer?.getData('application/x-fullness-block');
-    if (!type || !artboardRef.current) return;
-    const rect = artboardRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / zoom;
-    const y = (e.clientY - rect.top) / zoom;
+    if (!type) return;
+    const { rect, pxPerUnitX, pxPerUnitY } = getBoardScale();
+    if (!rect) return;
+    const x = (e.clientX - rect.left) / pxPerUnitX;
+    const y = (e.clientY - rect.top) / pxPerUnitY;
     handleAddElement(type, { x, y });
   };
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#0D0D10] text-text-primary select-none">
-      {/* Top Figma-style Toolbar */}
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-secondary px-3 py-2">
-        <div className="flex items-center gap-2.5">
-          <span className="font-heading text-sm font-bold text-text-primary">
-            Figma Canvas Studio
-          </span>
+      {/* Slim Top Toolbar */}
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-secondary px-3 py-1.5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (showLeftDrawer && leftTab === 'elements') {
+                setShowLeftDrawer(false);
+              } else {
+                setLeftTab('elements');
+                setShowLeftDrawer(true);
+              }
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+              showLeftDrawer && leftTab === 'elements'
+                ? 'border-accent-primary bg-accent-primary text-white'
+                : 'border-border-subtle bg-bg-primary text-text-primary hover:border-accent-primary/60'
+            }`}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Elements
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (showLeftDrawer && leftTab === 'layers') {
+                setShowLeftDrawer(false);
+              } else {
+                setLeftTab('layers');
+                setShowLeftDrawer(true);
+              }
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+              showLeftDrawer && leftTab === 'layers'
+                ? 'border-accent-primary bg-accent-primary text-white'
+                : 'border-border-subtle bg-bg-primary text-text-secondary hover:text-text-primary'
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5" />
+            Layers ({normalizedBlocks.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowDesignDrawer((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+              showDesignDrawer
+                ? 'border-accent-primary bg-accent-primary text-white'
+                : 'border-border-subtle bg-bg-primary text-text-secondary hover:text-text-primary'
+            }`}
+          >
+            Design
+          </button>
+
           <span className="hidden rounded border border-border-subtle bg-bg-primary px-2 py-0.5 font-mono text-[11px] text-text-secondary xl:inline-block">
             {portfolio?.username}.{ENV.MAIN_DOMAIN}
           </span>
@@ -872,55 +921,40 @@ export function FigmaCanvasStudio({
           </Button>
           <Button size="sm" variant="outline" onClick={onClose}>
             <Minimize2 className="h-3.5 w-3.5" />
-            Exit
+            Forms &amp; Settings
           </Button>
         </div>
       </header>
 
-      {/* Mobile panel tabs */}
-      <div className="flex border-b border-border-subtle bg-bg-secondary p-1 lg:hidden">
-        {[
-          { id: 'palette', label: 'Elements / Layers' },
-          { id: 'canvas', label: 'Artboard' },
-          { id: 'inspector', label: 'Design' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setMobilePanel(tab.id)}
-            className={`flex-1 rounded-lg py-1.5 text-xs font-medium ${
-              mobilePanel === tab.id ? 'bg-accent-primary text-white' : 'text-text-secondary'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Left Sidebar: Elements + Layers */}
-        <aside
-          className={`flex w-full shrink-0 flex-col border-r border-border-subtle bg-bg-secondary lg:flex lg:w-64 ${
-            mobilePanel === 'palette' ? 'flex' : 'hidden'
-          }`}
-        >
-          <div className="flex border-b border-border-subtle p-1.5">
-            {[
-              { id: 'elements', label: 'Elements' },
-              { id: 'layers', label: `Layers (${normalizedBlocks.length})` },
-            ].map((t) => (
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {/* Left Floating Drawer: Elements + Layers */}
+        {showLeftDrawer && (
+          <aside className="absolute bottom-3 left-3 top-3 z-40 flex w-64 max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-bg-secondary/95 shadow-2xl backdrop-blur-md">
+            <div className="flex items-center gap-1 border-b border-border-subtle p-1.5">
+              {[
+                { id: 'elements', label: 'Elements' },
+                { id: 'layers', label: `Layers (${normalizedBlocks.length})` },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setLeftTab(t.id)}
+                  className={`flex-1 rounded-md py-1.5 text-xs font-medium ${
+                    leftTab === t.id ? 'bg-bg-card text-text-primary' : 'text-text-secondary'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
               <button
-                key={t.id}
                 type="button"
-                onClick={() => setLeftTab(t.id)}
-                className={`flex-1 rounded-md py-1.5 text-xs font-medium ${
-                  leftTab === t.id ? 'bg-bg-card text-text-primary' : 'text-text-secondary'
-                }`}
+                onClick={() => setShowLeftDrawer(false)}
+                title="Close panel"
+                className="rounded p-1 text-text-secondary hover:text-text-primary"
               >
-                {t.label}
+                <X className="h-3.5 w-3.5" />
               </button>
-            ))}
-          </div>
+            </div>
 
           <div className="flex-1 overflow-y-auto p-3">
             {leftTab === 'elements' ? (
@@ -997,6 +1031,7 @@ export function FigmaCanvasStudio({
                             setMultiSelectedIds([block.id]);
                           }
                           onSelectBlock(block.id);
+                          setShowDesignDrawer(true);
                         }}
                         className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs ${
                           depth > 0 ? 'ml-4 border-l border-border-subtle/70 pl-2' : ''
@@ -1061,65 +1096,47 @@ export function FigmaCanvasStudio({
             )}
           </div>
         </aside>
+        )}
 
-        {/* Center Figma Artboard */}
+        {/* Full-Page Live Canvas */}
         <main
-          onClick={() => onSelectBlock(null)}
+          onClick={() => {
+            onSelectBlock(null);
+            setShowDesignDrawer(false);
+            setShowLeftDrawer(false);
+          }}
           onScroll={() => {
             const session = dragSessionRef.current;
             if (session && (session.mode === 'sticky-move' || session.mode === 'move')) {
               applyDragPosition(session, session.lastClientX, session.lastClientY);
             }
           }}
-          className={`relative flex-1 overflow-auto p-6 sm:p-10 ${
-            mobilePanel === 'canvas' ? 'block' : 'hidden lg:block'
-          }`}
-          style={{
-            backgroundImage: 'radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)',
-            backgroundSize: '20px 20px',
-          }}
+          className="relative flex-1 overflow-auto"
         >
           <div
-            className="mx-auto origin-top transition-transform duration-75"
+            className="min-h-full w-full origin-top-left transition-transform duration-75"
             style={{
-              width: `${CANVAS_WIDTH}px`,
-              transform: `scale(${zoom})`,
+              width: zoom === 1 ? '100%' : `${100 / zoom}%`,
+              transform: zoom === 1 ? undefined : `scale(${zoom})`,
               marginBottom: `${Math.max(0, (zoom - 1) * canvasHeight)}px`,
             }}
           >
-            {/* Artboard Frame Header */}
-            <div className="mb-2 flex items-center justify-between text-xs text-zinc-400">
-              <span className="font-mono">
-                {portfolio?.username || 'portfolio'}.fullnesslabs.online — {CANVAS_WIDTH} ×{' '}
-                {canvasHeight}px
-              </span>
-              {interactionInfo && (
-                <span className="rounded bg-accent-primary px-2 py-0.5 font-mono text-[11px] text-white">
-                  {interactionInfo}
-                </span>
-              )}
-            </div>
-
-            {/* 1000px Artboard */}
+            {/* Full-Width Website Artboard */}
             <div
               ref={artboardRef}
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleArtboardDrop}
-              className={`relative w-full rounded-xl border border-zinc-700/80 shadow-2xl ${theme.page}`}
+              className={`relative w-full ${theme.page}`}
               style={{
-                height: `${canvasHeight}px`,
+                minHeight: `${canvasHeight}px`,
                 backgroundColor: canvasBackgroundColor || undefined,
-                backgroundImage: snapToGrid
-                  ? 'linear-gradient(to right, rgba(139,92,246,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(139,92,246,0.05) 1px, transparent 1px)'
-                  : undefined,
-                backgroundSize: snapToGrid ? '24px 24px' : undefined,
               }}
             >
               {/* Smart Alignment Guides */}
               {activeGuideX !== null && (
                 <div
                   className="pointer-events-none absolute bottom-0 top-0 z-50 w-px bg-pink-500"
-                  style={{ left: `${activeGuideX}px` }}
+                  style={{ left: `${(activeGuideX / CANVAS_WIDTH) * 100}%` }}
                 />
               )}
               {activeGuideY !== null && (
@@ -1183,9 +1200,9 @@ export function FigmaCanvasStudio({
                       }}
                       style={{
                         position: 'absolute',
-                        left: `${f.x}px`,
+                        left: `${(f.x / CANVAS_WIDTH) * 100}%`,
                         top: `${f.y}px`,
-                        width: `${f.w}px`,
+                        width: `${(f.w / CANVAS_WIDTH) * 100}%`,
                         minHeight: `${f.h}px`,
                         '--bh': `${f.h}px`,
                         zIndex: isStuck ? 999 : (f.z ?? 1),
@@ -1196,7 +1213,7 @@ export function FigmaCanvasStudio({
                           ? 'cursor-grabbing ring-2 ring-cyan-400 shadow-2xl'
                           : f.locked
                             ? 'cursor-not-allowed'
-                            : 'cursor-move'
+                            : 'cursor-pointer'
                       } ${
                         !isStuck && isMultiSel
                           ? 'ring-2 ring-[#8B5CF6]'
@@ -1331,7 +1348,7 @@ export function FigmaCanvasStudio({
 
                       {/* Actual rendered element */}
                       <div
-                        className={`flex min-h-[var(--bh)] w-full flex-1 flex-col overflow-hidden ${getBlockSurfaceClass(
+                        className={`flex min-h-[var(--bh)] w-auto flex-1 flex-col overflow-hidden ${getBlockSurfaceClass(
                           block,
                           theme,
                           { omitGridCols: true }
@@ -1379,32 +1396,34 @@ export function FigmaCanvasStudio({
                     startHeight: canvasHeight,
                   };
                 }}
-                className="absolute -bottom-3 left-1/2 flex -translate-x-1/2 cursor-ns-resize items-center gap-1.5 rounded-full border border-zinc-700 bg-bg-card px-3 py-0.5 text-[10px] text-text-secondary shadow hover:border-accent-primary hover:text-text-primary"
+                className="absolute -bottom-3 left-1/2 z-30 flex -translate-x-1/2 cursor-ns-resize items-center gap-1.5 rounded-full border border-zinc-700 bg-bg-card px-3 py-0.5 text-[10px] text-text-secondary shadow hover:border-accent-primary hover:text-text-primary"
               >
-                Drag to resize canvas height ({canvasHeight}px)
+                Drag to resize page height ({canvasHeight}px)
               </div>
             </div>
           </div>
         </main>
 
-        {/* Right Sidebar: Figma Design & Block Inspector */}
-        <aside
-          className={`w-full shrink-0 overflow-y-auto border-l border-border-subtle bg-bg-secondary p-3.5 lg:block lg:w-[348px] ${
-            mobilePanel === 'inspector' ? 'block' : 'hidden'
-          }`}
-        >
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-heading text-sm font-semibold text-text-primary">Design</h2>
-            {selectedBlock && (
+        {interactionInfo && (
+          <div className="pointer-events-none fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-accent-primary px-3 py-1 font-mono text-[11px] font-medium text-white shadow-xl">
+            {interactionInfo}
+          </div>
+        )}
+
+        {/* Right Floating Drawer: Design & Block Inspector */}
+        {showDesignDrawer && (
+          <aside className="absolute bottom-3 right-3 top-3 z-40 w-[348px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-2xl border border-border-subtle bg-bg-secondary/95 p-3.5 shadow-2xl backdrop-blur-md">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-heading text-sm font-semibold text-text-primary">Design</h2>
               <button
                 type="button"
-                onClick={() => onSelectBlock(null)}
+                onClick={() => setShowDesignDrawer(false)}
+                title="Close panel"
                 className="rounded p-1 text-text-secondary hover:text-text-primary"
               >
                 <X className="h-4 w-4" />
               </button>
-            )}
-          </div>
+            </div>
 
           {selectedBlock ? (
             <div className="space-y-4">
@@ -1595,6 +1614,7 @@ export function FigmaCanvasStudio({
             </div>
           )}
         </aside>
+        )}
       </div>
     </div>
   );

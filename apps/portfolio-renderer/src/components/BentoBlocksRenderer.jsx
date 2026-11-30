@@ -295,11 +295,23 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
             ? `${radiusClass} border ${theme.defaultCard}`
             : `${radiusClass} border ${theme.card}`;
 
-    const wrapperClass = `flex flex-1 flex-col overflow-hidden md:min-h-[var(--bh)] ${variantClass} ${padClass} ${alignClass}`.trim();
+    const wrapperClass = `w-auto flex flex-1 flex-col overflow-hidden md:min-h-[var(--bh)] ${variantClass} ${padClass} ${alignClass}`.trim();
     const typo = getEffectiveTypography(style, theme);
     const boxStyle = {};
     if (style.backgroundColor && block.type !== 'button') {
       boxStyle.backgroundColor = style.backgroundColor;
+    }
+    const marginX = typeof style.marginX === 'number' && style.marginX > 0 ? style.marginX : 0;
+    const marginY = typeof style.marginY === 'number' && style.marginY > 0 ? style.marginY : 0;
+    if (marginX > 0) {
+      boxStyle.marginLeft = `${marginX}px`;
+      boxStyle.marginRight = `${marginX}px`;
+    }
+    if (marginY > 0) {
+      boxStyle.marginTop = `${marginY}px`;
+      boxStyle.marginBottom = `${marginY}px`;
+      const baseH = typeof block?.frame?.h === 'number' ? block.frame.h : 180;
+      boxStyle['--bh'] = `${Math.max(16, baseH - marginY * 2)}px`;
     }
     const inlineColors = {
       ...boxStyle,
@@ -484,7 +496,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                 return isSafeHttpUrl(props.url) ? (
                   <figure
                     key={block.id}
-                    className={`w-full md:h-[var(--bh)] ${wrapperClass}`}
+                    className={`md:h-[var(--bh)] ${wrapperClass}`}
                     style={inlineColors}
                   >
                     <img
@@ -574,7 +586,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                 return (
                   <div
                     key={block.id}
-                    className={`flex h-full w-full flex-1 ${wrapperClass}`}
+                    className={wrapperClass}
                     style={inlineColors}
                   >
                     <a
@@ -1039,7 +1051,8 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                 return (
                   <div
                     key={block.id}
-                    className="flex w-full flex-1 items-center md:min-h-[var(--bh)]"
+                    style={boxStyle}
+                    className="flex w-auto flex-1 items-center md:min-h-[var(--bh)]"
                   >
                     {props.showLine !== false && <hr className={`w-full border-t ${theme.divider}`} />}
                   </div>
@@ -1060,7 +1073,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
     >
       <div className="p-0">
         <div
-          className="relative mx-auto flex w-full max-w-[1000px] flex-col gap-4 md:block md:min-h-[var(--canvas-h)]"
+          className="relative flex w-full flex-col gap-4 md:block md:min-h-[var(--canvas-h)]"
           style={{ '--canvas-h': `${canvasHeight}px` }}
         >
           {sortedTopLevel.map((block) => {
@@ -1085,60 +1098,59 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                 <section
                   key={block.id}
                   id={safeId}
-                  style={{
-                    ...posStyle,
-                    ...boxStyle,
-                  }}
-                  className={`relative scroll-mt-20 ${posClass} ${wrapperClass}`}
+                  style={posStyle}
+                  className={`relative scroll-mt-20 ${posClass}`}
                 >
-                  {props.showTitle !== false && props.title && (() => {
-                    const secTitleSlot = resolveSlotStyling(style, 'title', theme, {
-                      fontClass: 'font-heading',
-                      sizeClass: 'text-lg',
-                      emScale: 'text-[1em]',
-                      weightClass: 'font-bold',
-                      colorClass: theme.heading,
-                      extraClass: 'mb-4',
-                    });
-                    return (
-                      <h2
-                        className={secTitleSlot.className}
-                        style={{ ...getBlockTextStyle(style), ...(secTitleSlot.style || {}) }}
-                      >
-                        {props.title}
-                      </h2>
-                    );
-                  })()}
-                  <div className="flex flex-col gap-3 md:static">
-                    {children.map((child) => {
-                      const cf = child.frame || {
-                        x: f.x + 24,
-                        y: f.y + 56,
-                        w: Math.max(200, f.w - 48),
-                        h: 160,
-                        z: 2,
-                      };
-                      const relX = cf.x - f.x;
-                      const relY = cf.y - f.y;
-                      const safeW = Math.max(1, f.w);
+                  <div style={boxStyle} className={wrapperClass}>
+                    {props.showTitle !== false && props.title && (() => {
+                      const secTitleSlot = resolveSlotStyling(style, 'title', theme, {
+                        fontClass: 'font-heading',
+                        sizeClass: 'text-lg',
+                        emScale: 'text-[1em]',
+                        weightClass: 'font-bold',
+                        colorClass: theme.heading,
+                        extraClass: style.variant !== 'minimal' ? 'mb-4 px-4 pt-3' : 'mb-4',
+                      });
                       return (
-                        <div
-                          key={child.id}
-                          style={{
-                            '--cx': `${(relX / safeW) * 100}%`,
-                            '--cy': `${relY}px`,
-                            '--cw': `${(cf.w / safeW) * 100}%`,
-                            '--ch': `${cf.h}px`,
-                            '--bh': `${cf.h}px`,
-                            '--cz': cf.z ?? 2,
-                            opacity: (child.style?.opacity ?? 100) / 100,
-                          }}
-                          className="flex flex-col md:absolute md:left-[var(--cx)] md:top-[var(--cy)] md:w-[var(--cw)] md:min-h-[var(--ch)] md:z-[var(--cz)]"
+                        <h2
+                          className={secTitleSlot.className}
+                          style={{ ...getBlockTextStyle(style), ...(secTitleSlot.style || {}) }}
                         >
-                          {renderBlockInner(child)}
-                        </div>
+                          {props.title}
+                        </h2>
                       );
-                    })}
+                    })()}
+                    <div className="flex flex-col gap-3 md:static">
+                      {children.map((child) => {
+                        const cf = child.frame || {
+                          x: f.x + 24,
+                          y: f.y + 56,
+                          w: Math.max(200, f.w - 48),
+                          h: 160,
+                          z: 2,
+                        };
+                        const relX = cf.x - f.x;
+                        const relY = cf.y - f.y;
+                        const safeW = Math.max(1, f.w);
+                        return (
+                          <div
+                            key={child.id}
+                            style={{
+                              '--cx': `${(relX / safeW) * 100}%`,
+                              '--cy': `${relY}px`,
+                              '--cw': `${(cf.w / safeW) * 100}%`,
+                              '--ch': `${cf.h}px`,
+                              '--bh': `${cf.h}px`,
+                              '--cz': cf.z ?? 2,
+                              opacity: (child.style?.opacity ?? 100) / 100,
+                            }}
+                            className="flex flex-col md:absolute md:left-[var(--cx)] md:top-[var(--cy)] md:w-[var(--cw)] md:min-h-[var(--ch)] md:z-[var(--cz)]"
+                          >
+                            {renderBlockInner(child)}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </section>
               );

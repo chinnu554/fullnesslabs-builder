@@ -114,6 +114,18 @@ export function getBlockInlineStyle(block, { omitTypography = false } = {}) {
   if (style.backgroundColor && block?.type !== 'button') {
     result.backgroundColor = style.backgroundColor;
   }
+  const marginX = typeof style.marginX === 'number' && style.marginX > 0 ? style.marginX : 0;
+  const marginY = typeof style.marginY === 'number' && style.marginY > 0 ? style.marginY : 0;
+  if (marginX > 0) {
+    result.marginLeft = `${marginX}px`;
+    result.marginRight = `${marginX}px`;
+  }
+  if (marginY > 0) {
+    result.marginTop = `${marginY}px`;
+    result.marginBottom = `${marginY}px`;
+    const baseH = typeof block?.frame?.h === 'number' ? block.frame.h : 180;
+    result['--bh'] = `${Math.max(16, baseH - marginY * 2)}px`;
+  }
   if (!omitTypography) {
     Object.assign(result, getBlockTextStyle(block));
   }
@@ -1177,7 +1189,7 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
     >
       <div className="p-0">
         <div
-          className="relative mx-auto flex w-full max-w-[1000px] flex-col gap-4 md:block md:min-h-[var(--canvas-h)]"
+          className="relative flex w-full flex-col gap-4 md:block md:min-h-[var(--canvas-h)]"
           style={{ '--canvas-h': `${canvasHeight}px` }}
         >
           {sortedTopLevel.map((block) => {
@@ -1202,83 +1214,92 @@ export function BentoBlocksRenderer({ portfolio, templateSlug = 'modern-dark' })
                 <section
                   key={block.id}
                   id={safeId}
-                  style={{
-                    ...posStyle,
-                    ...getBlockInlineStyle(block, { omitTypography: true }),
-                  }}
-                  className={`relative scroll-mt-20 overflow-hidden ${posClass} ${getBlockSurfaceClass(
-                    block,
-                    theme,
-                    { omitGridCols: true }
-                  )}`}
+                  style={posStyle}
+                  className={`relative scroll-mt-20 ${posClass}`}
                 >
-                  {block.props?.showTitle !== false && block.props?.title && (() => {
-                    const secTitleSlot = resolveSlotStyling(block.style, 'title', theme, {
-                      fontClass: 'font-heading',
-                      sizeClass: 'text-lg',
-                      emScale: 'text-[1em]',
-                      weightClass: 'font-bold',
-                      colorClass: theme.heading,
-                      extraClass: 'mb-4',
-                    });
-                    return (
-                      <h2
-                        className={secTitleSlot.className}
-                        style={{ ...getBlockTextStyle(block), ...(secTitleSlot.style || {}) }}
-                      >
-                        {block.props.title}
-                      </h2>
-                    );
-                  })()}
-                  <div className="flex flex-col gap-3 md:static">
-                    {children.map((child) => {
-                      const cf = child.frame || {
-                        x: f.x + 24,
-                        y: f.y + 56,
-                        w: Math.max(200, f.w - 48),
-                        h: 160,
-                        z: 2,
-                      };
-                      const relX = cf.x - f.x;
-                      const relY = cf.y - f.y;
-                      const safeW = Math.max(1, f.w);
+                  <div
+                    style={getBlockInlineStyle(block, { omitTypography: true })}
+                    className={`flex w-auto flex-1 flex-col overflow-hidden md:min-h-[var(--bh)] ${getBlockSurfaceClass(
+                      block,
+                      theme,
+                      { omitGridCols: true }
+                    )}`}
+                  >
+                    {block.props?.showTitle !== false && block.props?.title && (() => {
+                      const secTitleSlot = resolveSlotStyling(block.style, 'title', theme, {
+                        fontClass: 'font-heading',
+                        sizeClass: 'text-lg',
+                        emScale: 'text-[1em]',
+                        weightClass: 'font-bold',
+                        colorClass: theme.heading,
+                        extraClass: block.style?.variant !== 'minimal' ? 'mb-4 px-4 pt-3' : 'mb-4',
+                      });
                       return (
-                        <div
-                          key={child.id}
-                          style={{
-                            '--cx': `${(relX / safeW) * 100}%`,
-                            '--cy': `${relY}px`,
-                            '--cw': `${(cf.w / safeW) * 100}%`,
-                            '--ch': `${cf.h}px`,
-                            '--bh': `${cf.h}px`,
-                            '--cz': cf.z ?? 2,
-                            opacity: (child.style?.opacity ?? 100) / 100,
-                            ...getBlockInlineStyle(child),
-                          }}
-                          className={`flex flex-col overflow-hidden md:absolute md:left-[var(--cx)] md:top-[var(--cy)] md:w-[var(--cw)] md:min-h-[var(--ch)] md:z-[var(--cz)] ${getBlockSurfaceClass(
-                            child,
-                            theme,
-                            { omitGridCols: true }
-                          )}`}
+                        <h2
+                          className={secTitleSlot.className}
+                          style={{ ...getBlockTextStyle(block), ...(secTitleSlot.style || {}) }}
                         >
-                          <BentoBlockContent block={child} portfolio={portfolio} theme={theme} />
-                        </div>
+                          {block.props.title}
+                        </h2>
                       );
-                    })}
+                    })()}
+                    <div className="flex flex-col gap-3 md:static">
+                      {children.map((child) => {
+                        const cf = child.frame || {
+                          x: f.x + 24,
+                          y: f.y + 56,
+                          w: Math.max(200, f.w - 48),
+                          h: 160,
+                          z: 2,
+                        };
+                        const relX = cf.x - f.x;
+                        const relY = cf.y - f.y;
+                        const safeW = Math.max(1, f.w);
+                        return (
+                          <div
+                            key={child.id}
+                            style={{
+                              '--cx': `${(relX / safeW) * 100}%`,
+                              '--cy': `${relY}px`,
+                              '--cw': `${(cf.w / safeW) * 100}%`,
+                              '--ch': `${cf.h}px`,
+                              '--bh': `${cf.h}px`,
+                              '--cz': cf.z ?? 2,
+                              opacity: (child.style?.opacity ?? 100) / 100,
+                            }}
+                            className="flex flex-col md:absolute md:left-[var(--cx)] md:top-[var(--cy)] md:w-[var(--cw)] md:min-h-[var(--ch)] md:z-[var(--cz)]"
+                          >
+                            <div
+                              style={getBlockInlineStyle(child)}
+                              className={`flex w-auto flex-1 flex-col overflow-hidden md:min-h-[var(--bh)] ${getBlockSurfaceClass(
+                                child,
+                                theme,
+                                { omitGridCols: true }
+                              )}`}
+                            >
+                              <BentoBlockContent block={child} portfolio={portfolio} theme={theme} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </section>
               );
             }
 
             return (
-              <div
-                key={block.id}
-                style={{ ...posStyle, ...getBlockInlineStyle(block) }}
-                className={`overflow-hidden ${posClass} ${getBlockSurfaceClass(block, theme, {
-                  omitGridCols: true,
-                })}`}
-              >
-                <BentoBlockContent block={block} portfolio={portfolio} theme={theme} />
+              <div key={block.id} style={posStyle} className={posClass}>
+                <div
+                  style={getBlockInlineStyle(block)}
+                  className={`flex w-auto flex-1 flex-col overflow-hidden md:min-h-[var(--bh)] ${getBlockSurfaceClass(
+                    block,
+                    theme,
+                    { omitGridCols: true }
+                  )}`}
+                >
+                  <BentoBlockContent block={block} portfolio={portfolio} theme={theme} />
+                </div>
               </div>
             );
           })}

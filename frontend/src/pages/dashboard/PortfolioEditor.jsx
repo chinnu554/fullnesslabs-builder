@@ -83,7 +83,7 @@ export function PortfolioEditor() {
   const { portfolio, projects, isLoading, updatePortfolio } = usePortfolio();
   const [activeSection, setActiveSection] = useState('builder');
   const [selectedBlockId, setSelectedBlockId] = useState(null);
-  const [fullScreenOpen, setFullScreenOpen] = useState(false);
+  const [fullScreenOpen, setFullScreenOpen] = useState(true);
   const [mobileTab, setMobileTab] = useState('editor');
   const [createOpen, setCreateOpen] = useState(false);
 

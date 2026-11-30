@@ -90,6 +90,8 @@ const blockSchema = new mongoose.Schema(
       padding: { type: String, enum: ['sm', 'md', 'lg'], default: 'md' },
       paddingX: { type: Number, min: 0, max: 120, default: null },
       paddingY: { type: Number, min: 0, max: 120, default: null },
+      marginX: { type: Number, min: 0, max: 120, default: null },
+      marginY: { type: Number, min: 0, max: 120, default: null },
       variant: {
         type: String,
         enum: ['default', 'card', 'accent', 'minimal'],

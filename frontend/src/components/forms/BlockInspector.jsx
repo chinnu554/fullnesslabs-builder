@@ -138,10 +138,10 @@ export function BlockInspector({
         </div>
       </div>
 
-      {/* Background Box Size (Width & Height) */}
+      {/* Background Box Size (Width, Height & Margin) */}
       <div className="space-y-2.5 rounded-xl border border-border-subtle bg-bg-primary/60 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-text-primary">Box Size</span>
+          <span className="text-xs font-semibold text-text-primary">Box Size &amp; Margin</span>
           <div className="flex items-center gap-1">
             {[
               { label: '25%', w: 240 },
@@ -245,6 +245,110 @@ export function BlockInspector({
             <span className="w-7 shrink-0 text-right font-mono text-[10px] text-text-secondary">
               px
             </span>
+          </div>
+        </div>
+
+        <div className="space-y-2 border-t border-border-subtle/70 pt-2">
+          <div className="flex items-center gap-2">
+            <span className="w-16 shrink-0 text-[11px] font-medium text-text-secondary">
+              Margin X
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={120}
+              step={2}
+              value={typeof style.marginX === 'number' ? style.marginX : 0}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                updateStyle('marginX', v > 0 ? v : null);
+              }}
+              className="min-w-0 flex-1 accent-accent-primary"
+            />
+            <input
+              type="number"
+              min={0}
+              max={120}
+              placeholder="0"
+              value={style.marginX ?? ''}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === '') {
+                  updateStyle('marginX', null);
+                  return;
+                }
+                const val = Number(raw);
+                if (!Number.isNaN(val)) {
+                  const clamped = Math.max(0, Math.min(120, val));
+                  updateStyle('marginX', clamped > 0 ? clamped : null);
+                }
+              }}
+              className="w-14 shrink-0 rounded border border-border-subtle bg-bg-secondary px-1.5 py-1 text-center font-mono text-xs text-text-primary"
+            />
+            {typeof style.marginX === 'number' && style.marginX > 0 ? (
+              <button
+                type="button"
+                onClick={() => updateStyle('marginX', null)}
+                className="w-7 shrink-0 text-right text-[10px] text-accent-primary hover:underline"
+              >
+                Reset
+              </button>
+            ) : (
+              <span className="w-7 shrink-0 text-right font-mono text-[10px] text-text-secondary">
+                px
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="w-16 shrink-0 text-[11px] font-medium text-text-secondary">
+              Margin Y
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={120}
+              step={2}
+              value={typeof style.marginY === 'number' ? style.marginY : 0}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                updateStyle('marginY', v > 0 ? v : null);
+              }}
+              className="min-w-0 flex-1 accent-accent-primary"
+            />
+            <input
+              type="number"
+              min={0}
+              max={120}
+              placeholder="0"
+              value={style.marginY ?? ''}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === '') {
+                  updateStyle('marginY', null);
+                  return;
+                }
+                const val = Number(raw);
+                if (!Number.isNaN(val)) {
+                  const clamped = Math.max(0, Math.min(120, val));
+                  updateStyle('marginY', clamped > 0 ? clamped : null);
+                }
+              }}
+              className="w-14 shrink-0 rounded border border-border-subtle bg-bg-secondary px-1.5 py-1 text-center font-mono text-xs text-text-primary"
+            />
+            {typeof style.marginY === 'number' && style.marginY > 0 ? (
+              <button
+                type="button"
+                onClick={() => updateStyle('marginY', null)}
+                className="w-7 shrink-0 text-right text-[10px] text-accent-primary hover:underline"
+              >
+                Reset
+              </button>
+            ) : (
+              <span className="w-7 shrink-0 text-right font-mono text-[10px] text-text-secondary">
+                px
+              </span>
+            )}
           </div>
         </div>
       </div>
